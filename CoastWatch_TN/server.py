@@ -156,7 +156,7 @@ def _grid_geography(features,width=180,height=108):
     if maxlon<=minlon or maxlat<=minlat: raise RuntimeError("Invalid district boundary extent")
     dx=(maxlon-minlon)/width; dy=(maxlat-minlat)/height
     registry={_norm_geo_name(d["name"]):d["id"] for d in DISTRICT_REGISTRY}
-    aliases={"kanchipuram":"kancheepuram","villupuram":"viluppuram","kanyakumari":"kanniyakumari","nilgiris":"thenilgiris","thiruvallur":"tiruvallur","thiruvaru r":"tiruvarur","tirupattur":"tirupathur"}
+    aliases={"kanchipuram":"kancheepuram","villupuram":"viluppuram","kanyakumari":"kanniyakumari","thiruvallur":"tiruvallur","tirupattur":"tirupathur"}
     byid={}
     for f in features:
         p=f.get("properties") or {}; key=_norm_geo_name(p.get("name") or p.get("dtname") or p.get("district"))
@@ -164,12 +164,20 @@ def _grid_geography(features,width=180,height=108):
         if did: byid[did]=f
     if len(byid)!=38: raise RuntimeError(f"District GeoJSON name matching failed: {len(byid)}/38")
     owner=[[None]*width for _ in range(height)]; land=[[False]*width for _ in range(height)]
+    feature_bounds={}
+    for did,f in byid.items():
+        g=f.get("geometry") or {}; c=g.get("coordinates") or []
+        polys=[c] if g.get("type")=="Polygon" else c if g.get("type")=="MultiPolygon" else []
+        pts=[p for poly in polys for ring in poly for p in ring]
+        feature_bounds[did]=(min(p[0] for p in pts),min(p[1] for p in pts),max(p[0] for p in pts),max(p[1] for p in pts))
     for y in range(height):
         lat=maxlat-(y+.5)*dy
         for x in range(width):
             lon=minlon+(x+.5)*dx
             for did,f in byid.items():
-                if _feature_contains(f,lon,lat): owner[y][x]=did; land[y][x]=True; break
+                bx0,by0,bx1,by1=feature_bounds[did]
+                if bx0<=lon<=bx1 and by0<=lat<=by1 and _feature_contains(f,lon,lat):
+                    owner[y][x]=did; land[y][x]=True; break
     return {"min_lon":minlon,"max_lon":maxlon,"min_lat":minlat,"max_lat":maxlat,"dx":dx,"dy":dy,"owner":owner,"land":land}
 
 def _build_geographic_terrain(geo,width=180,height=108):
