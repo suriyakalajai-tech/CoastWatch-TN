@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Comparison Dashboard | CoastWatch TN</title>
   <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  
   <style>
     .comparison-chart-wrap{position:relative;width:100%;height:430px;margin:1rem 0 2rem;clear:both}
     .comparison-chart-wrap canvas{display:block;width:100%!important;height:100%!important}
@@ -110,38 +110,11 @@
     <div>CoastWatch TN · Coastal Inundation Decision Support</div>
   </footer>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/simulation-data.js"></script><script src="/js/charts.js"></script>
   <script src="/js/theme.js"></script>
   <script>
-let rows=[],chart=null;const $=id=>document.getElementById(id);
-async function loadComparison(){const r=await fetch("/api/impact?scenario=1.0m"),j=await r.json();rows=j.data||[];$("districtFilter").addEventListener("change",render);render();}
-async function render(){const f=$("districtFilter").value,filtered=rows.filter(d=>f==="all"||(f==="coastal"?d.coastal:!d.coastal));const all={};for(const sc of ["0.5m","1.0m","1.5m","2.0m"]){const j=await(await fetch(`/api/impact?scenario=${sc}`)).json();all[sc]=j.data||[];}
- const tbody=$("compTable").querySelector("tbody");tbody.innerHTML="";filtered.forEach(d=>{const vals=[d.name,d.coastal?"Coastal":"Inland",...Object.keys(all).map(sc=>(all[sc].find(x=>x.id===d.id)?.affected_km2||0).toFixed(1)),d.exposed_population.toLocaleString(),d.coastal?d.vulnerability_score+"/100":"—",d.risk_class];const tr=document.createElement("tr");vals.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tbody.appendChild(tr)});
- const coastal=filtered.filter(d=>d.coastal);if(chart)chart.destroy();chart=new Chart($("compChart"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:Object.keys(all).map((sc,i)=>({label:sc,data:coastal.map(d=>all[sc].find(x=>x.id===d.id)?.affected_km2||0),backgroundColor:["#3b82f6","#f59e0b","#ef4444","#8b5cf6"][i]}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"top"}},layout:{padding:{bottom:18}},scales:{x:{ticks:{autoSkip:true,maxTicksLimit:14,maxRotation:45,minRotation:35}},y:{beginAtZero:true,title:{display:true,text:"Affected area (km²)"}}}}});
-}
-const boundaryUrl="https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/IND/ADM2/geoBoundaries-IND-ADM2_simplified.geojson";
-const normalise=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"");
-const alias=s=>({"kanyakumari":"kanniyakumari","villupuram":"viluppuram","thiruvallur":"tiruvallur","kanchipuram":"kancheepuram","tuticorin":"thoothukudi","thenilgiris":"nilgiris"}[normalise(s)]||normalise(s));
-let mapA=null,mapB=null,layerA=null,layerB=null,syncing=false,features=[];
-const districtNames=new Set(["ariyalur","chengalpattu","chennai","coimbatore","cuddalore","dharmapuri","dindigul","erode","kallakurichi","kancheepuram","kanniyakumari","karur","krishnagiri","madurai","mayiladuthurai","nagapattinam","namakkal","perambalur","pudukkottai","ramanathapuram","ranipet","salem","sivaganga","tenkasi","thanjavur","theni","thoothukudi","tiruchirappalli","tirunelveli","tirupathur","tiruppur","tiruvallur","tiruvannamalai","tiruvarur","vellore","viluppuram","virudhunagar","nilgiris"]);
-function colour(row,max){if(!row||!row.coastal)return "#dce4ec";const v=(Number(row.affected_km2)||0)/(max||1);return v>=.72?"#b9423d":v>=.45?"#df8739":v>=.22?"#d6b84e":"#218b91";}
-async function renderCompareMap(index,scenario){
- const data=await fetch("/api/impact?scenario="+encodeURIComponent(scenario)).then(r=>r.json());
- const rows=data.data||[],max=Math.max(1,...rows.filter(x=>x.coastal).map(x=>Number(x.affected_km2)||0));
- const layer=L.geoJSON({type:"FeatureCollection",features},{style:f=>{const row=rows.find(d=>alias(d.name)===alias(f.properties?.shapeName));return{color:"#fff",weight:1.1,fillColor:colour(row,max),fillOpacity:(row && row.coastal) ? 0.82 : 0.12}},onEachFeature:(f,l)=>{const row=rows.find(d=>alias(d.name)===alias(f.properties?.shapeName));l.bindPopup("<b>"+f.properties.shapeName+"</b>"+(row?"<br>"+row.affected_km2.toFixed(1)+" km² affected area<br>"+row.exposed_population.toLocaleString()+" exposed":""));}});
- const map=index===0?mapA:mapB,old=index===0?layerA:layerB;if(old)map.removeLayer(old);layer.addTo(map);if(index===0)layerA=layer;else layerB=layer;
-}
-function syncMaps(source,target){if(syncing)return;syncing=true;target.setView(source.getCenter(),source.getZoom(),{animate:false});syncing=false;}
-async function initCompareMaps(){
- const geo=await fetch(boundaryUrl,{cache:"force-cache"}).then(r=>r.json());features=geo.features.filter(f=>districtNames.has(alias(f.properties?.shapeName)));
- mapA=L.map("compareMapA").setView([10.6,78.6],6);mapB=L.map("compareMapB").setView([10.6,78.6],6);
- [mapA,mapB].forEach(m=>L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(m));
- mapA.on("moveend",()=>syncMaps(mapA,mapB));mapB.on("moveend",()=>syncMaps(mapB,mapA));
- $("compareScenarioA").addEventListener("change",e=>renderCompareMap(0,e.target.value));
- $("compareScenarioB").addEventListener("change",e=>renderCompareMap(1,e.target.value));
- await Promise.all([renderCompareMap(0,$("compareScenarioA").value),renderCompareMap(1,$("compareScenarioB").value)]);
-}
-document.addEventListener("DOMContentLoaded",()=>{loadComparison();initCompareMaps().catch(e=>console.error("Comparison maps unavailable",e));});
+let rows=[],chart=null;const $=id=>document.getElementById(id);const scenarios=["0.5m","1.0m","1.5m","2.0m"];function render(){const filter=$("districtFilter").value,all={};scenarios.forEach(sc=>all[sc]=CWData.rows(parseFloat(sc)));const base=all["1.0m"],filtered=base.filter(d=>filter==="all"||(filter==="coastal"?d.coastal:!d.coastal));const tbody=$("compTable").querySelector("tbody");tbody.innerHTML="";filtered.forEach(d=>{const tr=document.createElement("tr");[d.name,d.coastal?"Coastal":"Inland",...scenarios.map(sc=>all[sc].find(x=>x.id===d.id).affected_km2.toFixed(1)),d.exposed_population.toLocaleString(),d.coastal?d.vulnerability_score+"/100":"—",d.risk_class].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tbody.appendChild(tr);});const coastal=filtered.filter(d=>d.coastal);if(chart)chart.destroy();chart=new Chart($("compChart"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:scenarios.map((sc,i)=>({label:sc,data:coastal.map(d=>all[sc].find(x=>x.id===d.id).affected_km2),backgroundColor:["#3b82f6","#f59e0b","#ef4444","#8b5cf6"][i]}))},options:{}});}
+document.addEventListener("DOMContentLoaded",()=>{["compareMapA","compareMapB"].forEach(id=>CWMap.init(id));$("compareScenarioA").addEventListener("change",e=>CWMap.showScenario(e.target.value));$("compareScenarioB").addEventListener("change",e=>{const level=parseFloat(e.target.value);const el=$("compareMapB");el.innerHTML='<div class="cw-map-frame">'+CWMap.svgMarkup(CWData.rows(level))+'</div>';});$("districtFilter").addEventListener("change",render);$("compareScenarioA").addEventListener("change",render);$("compareScenarioB").addEventListener("change",render);render();$("compareMapA").innerHTML='<div class="cw-map-frame">'+CWMap.svgMarkup(CWData.rows(1))+'</div>';$("compareMapB").innerHTML='<div class="cw-map-frame">'+CWMap.svgMarkup(CWData.rows(1.5))+'</div>';});
 </script>
 </body>
 </html>
