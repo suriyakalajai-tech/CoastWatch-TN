@@ -130,25 +130,52 @@ def seed_geospatial_database():
                 "facilities":conn.execute("SELECT COUNT(*) FROM facility_assets").fetchone()[0]}
 
 def database_impact(level):
-    """Calculate and persist one scenario run using the bundled SQLite district profiles."""
-    with db() as conn:
-        profiles=conn.execute("SELECT * FROM geo_districts ORDER BY name").fetchall()
+    """Run a connected-cell inundation calculation against the terrain stored in SQLite."""
+    def flood_cells(water_level, terrain):
+        height=len(terrain); width=len(terrain[0]) if height else 0
+        wet=[[False]*width for _ in range(height)]; queue=[]
+        for y in range(height):
+            coast_x=132+round(3*math.sin(y/12)+2*math.sin(y/5))
+            for x in range(coast_x,width): wet[y][x]=True
+            sx=coast_x-1
+            if sx>=0 and terrain[y][sx]<=water_level:
+                wet[y][sx]=True; queue.append((sx,y))
+        head=0
+        while head<len(queue):
+            x,y=queue[head]; head+=1
+            for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                if 0<=nx<width and 0<=ny<height and not wet[ny][nx] and terrain[ny][nx]<=water_level:
+                    wet[ny][nx]=True; queue.append((nx,ny))
+        counts=[0]*14; land_cells=0
+        for y in range(height):
+            coast_x=132+round(3*math.sin(y/12)+2*math.sin(y/5))
+            for x in range(min(coast_x,width)):
+                if wet[y][x]:
+                    land_cells+=1; counts[min(13,int(y/height*14))]+=1
+        return counts,land_cells
+    with geo_db() as conn:
+        profiles=[dict(r) for r in conn.execute("SELECT * FROM geo_districts ORDER BY name")]
+        cells=conn.execute("SELECT cell_x,cell_y,elevation_m FROM terrain_cells ORDER BY cell_y,cell_x").fetchall()
+        facilities=conn.execute("SELECT district_id,COUNT(*) AS n FROM facility_assets GROUP BY district_id").fetchall()
+        facility_counts={r["district_id"]:r["n"] for r in facilities}
+        grid=[[0.0]*180 for _ in range(108)]
+        for c in cells: grid[c["cell_y"]][c["cell_x"]]=c["elevation_m"]
+        counts,land_cells=flood_cells(level,grid)
+        baseline,_=flood_cells(1.0,grid)
         run=conn.execute("INSERT INTO scenario_runs(water_level_m,created_at,model_version) VALUES(?,?,?)",
-                         (level,now_iso(),"coastwatch-local-1.0"))
+                         (level,now_iso(),"coastwatch-local-1.1"))
         run_id=run.lastrowid
-        results=[]
-        for p in profiles:
-            d=dict(p)
+        coastal_index=0; results=[]
+        for d in profiles:
             if not d["coastal"]:
-                area,pop,fac=0.0,0,0
-                risk="Outside coastal scope"
+                area,pop,fac=0.0,0,0; risk="Outside coastal scope"
             else:
-                factor=SCENARIO_FACTORS.get(f"{level:.1f}m",(level/1.0)**1.48)
-                area=round(d["base_area_km2"]*factor,1)
-                density=850+(sum(ord(c) for c in d["name"])%3350)
-                pop=int(area*density)
-                fac=max(1,int(area/7.5))
-                risk="Very High" if d["vulnerability_score"]>=82 else "High" if d["vulnerability_score"]>=68 else "Moderate" if d["vulnerability_score"]>=55 else "Low"
+                ratio=counts[coastal_index]/max(1,baseline[coastal_index]); coastal_index+=1
+                area=round(d["base_area_km2"]*ratio,1)
+                pop=round(d["base_population"]*ratio)
+                fac=min(facility_counts.get(d["district_id"],0),round(facility_counts.get(d["district_id"],0)*ratio))
+                score=d["vulnerability_score"]
+                risk="Very High" if score>=82 else "High" if score>=68 else "Moderate" if score>=55 else "Low"
             conn.execute("INSERT INTO scenario_district_results VALUES(?,?,?,?,?,?,?)",
                          (run_id,d["district_id"],area,pop,fac,d["vulnerability_score"],risk))
             results.append({"id":d["district_id"],"name":d["name"],"lat":d["latitude"],"lon":d["longitude"],
@@ -158,48 +185,14 @@ def database_impact(level):
                 "status":"SIMULATED IMPACT" if d["coastal"] else "NOT AFFECTED",
                 "data_type":"LOCAL DATABASE SIMULATION"})
         conn.commit()
-        return {"run_id":run_id,"data":results,"scenario_level_m":level,
-                "summary":{"districts":len(results),"coastal_districts":sum(x["coastal"] for x in results),
-                    "affected_area_km2":round(sum(x["affected_km2"] for x in results),1),
-                    "exposed_population":sum(x["exposed_population"] for x in results),
-                    "facilities_at_risk":sum(x["facilities_at_risk"] for x in results),
-                    "highest_impact":max((x for x in results if x["coastal"]),key=lambda x:x["affected_km2"])["name"]}}
+        coast=[r for r in results if r["coastal"]]
+        return {"run_id":run_id,"data":results,"scenario_level_m":level,"connected_land_cells":land_cells,
+                "summary":{"districts":len(results),"coastal_districts":len(coast),
+                    "affected_area_km2":round(sum(x["affected_km2"] for x in coast),1),
+                    "exposed_population":sum(x["exposed_population"] for x in coast),
+                    "facilities_at_risk":sum(x["facilities_at_risk"] for x in coast),
+                    "highest_impact":max(coast,key=lambda x:x["affected_km2"])["name"]}}
 
-def geo_db():
-    """Dedicated local geospatial database, separate from accounts and application data."""
-    conn=sqlite3.connect(GEO_DB)
-    conn.row_factory=sqlite3.Row
-    conn.execute("PRAGMA foreign_keys=ON")
-    conn.executescript("""    CREATE TABLE IF NOT EXISTS geo_districts (
-        district_id TEXT PRIMARY KEY, name TEXT NOT NULL, latitude REAL NOT NULL,
-        longitude REAL NOT NULL, coastal INTEGER NOT NULL, base_area_km2 REAL NOT NULL DEFAULT 0,
-        base_population INTEGER NOT NULL DEFAULT 0, vulnerability_score REAL NOT NULL DEFAULT 0,
-        reference_elevation_m REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'READY'
-    );
-    CREATE TABLE IF NOT EXISTS coastal_locations (
-        location_id TEXT PRIMARY KEY, district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
-        name TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS terrain_cells (
-        cell_x INTEGER NOT NULL, cell_y INTEGER NOT NULL, elevation_m REAL NOT NULL,
-        is_sea INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(cell_x,cell_y)
-    );
-    CREATE TABLE IF NOT EXISTS facility_assets (
-        asset_id TEXT PRIMARY KEY, district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
-        name TEXT NOT NULL, asset_type TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS scenario_runs (
-        run_id INTEGER PRIMARY KEY AUTOINCREMENT, water_level_m REAL NOT NULL,
-        created_at TEXT NOT NULL, model_version TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS scenario_district_results (
-        run_id INTEGER NOT NULL REFERENCES scenario_runs(run_id) ON DELETE CASCADE,
-        district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
-        affected_area_km2 REAL NOT NULL, exposed_population INTEGER NOT NULL,
-        facilities_at_risk INTEGER NOT NULL, vulnerability_score REAL NOT NULL,
-        risk_class TEXT NOT NULL, PRIMARY KEY(run_id,district_id)
-    );""")
-    return conn
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
