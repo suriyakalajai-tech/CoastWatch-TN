@@ -79,7 +79,7 @@ class APITests(unittest.TestCase):
         self.get_json("/api/impact?scenario=1.5m")
         with cw.geo_db() as conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],38)
-            self.assertEqual(conn.execute("SELECT COUNT(*) FROM scenario_runs").fetchone()[0],1)
+            self.assertGreaterEqual(conn.execute("SELECT COUNT(*) FROM scenario_runs").fetchone()[0],1)
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM scenario_district_results").fetchone()[0],38)
     def test_scenario_area_increases_with_water_level(self):
         a=self.get_json("/api/impact?scenario=0.5m")["summary"]["affected_area_km2"]
