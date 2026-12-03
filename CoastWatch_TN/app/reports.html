@@ -103,11 +103,11 @@
       if (document.getElementById("secScen").checked) {
         t += "2. SCENARIO IMPACT SUMMARY\n";
         t += "-".repeat(40) + "\n";
-        t += "Four sea-level-rise increments were considered: 0.5 m, 1.0 m, 1.5 m and 2.0 m.\n";
-        t += "Sample affected-area estimates (km²) for selected districts under 1.0 m scenario:\n";
-        t += "  Chennai: 28 | Cuddalore: 81 | Nagapattinam: 145 | Ramanathapuram: 190\n";
-        t += "  Thoothukudi: 62 | Kanniyakumari: 48\n";
-        t += "These values summarise the selected scenario and its model parameters.\n\n";
+        t += "Four locally calculated sea-level-rise increments: 0.5 m, 1.0 m, 1.5 m and 2.0 m.\\n";
+        [0.5,1.0,1.5,2.0].forEach(level => { const sim=CWData.simulate(level); t += "  +"+level.toFixed(1)+" m: "+sim.totalArea.toFixed(1)+" km²; "+sim.population.toLocaleString()+" estimated people; "+sim.facilities+" facilities.\\n"; });
+        t += "\\nDistrict results at +1.0 m:\\n";
+        CWData.rows(1).filter(d=>d.coastal).sort((x,y)=>y.affected_km2-x.affected_km2).forEach(d=>{t += "  "+d.name+": "+d.affected_km2.toFixed(1)+" km²; "+d.exposed_population.toLocaleString()+" people; "+d.facilities_at_risk+" facilities.\\n";});
+        t += "\\n";
       }
       if (document.getElementById("secMethod").checked) {
         t += "3. METHODOLOGY NOTES\n";
