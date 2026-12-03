@@ -75,6 +75,21 @@ class APITests(unittest.TestCase):
         self.assertEqual(x["terrain"]["width"],180)
         self.assertEqual(len(x["terrain"]["cells"]),180*108)
         self.assertFalse(x["external_sources"])
+    def test_all_38_bundled_district_boundaries_are_served(self):
+        x=self.get_json("/api/geospatial/boundaries")
+        self.assertEqual(x["type"],"FeatureCollection")
+        self.assertEqual(x["count"],38)
+        self.assertEqual(len(x["features"]),38)
+        self.assertTrue(all(f.get("geometry",{}).get("type") in ("Polygon","MultiPolygon") for f in x["features"]))
+        self.assertEqual(len({(f.get("properties") or {}).get("name") or (f.get("properties") or {}).get("dtname") for f in x["features"]}),38)
+    def test_boundary_grid_scenario_matches_district_totals(self):
+        x=self.get_json("/api/impact?scenario=1.5m")
+        self.assertEqual(len(x["data"]),38)
+        self.assertEqual(len(x["wet_cells"]),x["connected_land_cells"])
+        self.assertEqual(sum(d["inundated_grid_cells"] for d in x["data"]),x["connected_land_cells"])
+        self.assertTrue(all(d["district_grid_cells"]>=d["inundated_grid_cells"]>=0 for d in x["data"]))
+        self.assertAlmostEqual(sum(d["affected_km2"] for d in x["data"]),x["summary"]["affected_area_km2"],places=2)
+        self.assertTrue(all("BOUNDARY-ALIGNED GRID" in d["model_method"] for d in x["data"]))
     def test_scenario_results_are_persisted_in_geo_database(self):
         self.get_json("/api/impact?scenario=1.5m")
         with cw.geo_db() as conn:
