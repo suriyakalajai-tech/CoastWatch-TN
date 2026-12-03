@@ -18,7 +18,7 @@ const CWMap=(()=>{
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19,crossOrigin:true}).addTo(map);
   const districts=L.geoJSON(null,{style:()=>({color:"#536b78",weight:1,opacity:.8,fillColor:"#d9e3d7",fillOpacity:.08})}).addTo(map);
   const impacts=L.layerGroup().addTo(map);
-  const state={id,map,districts,impacts,ready:false};instances.set(id,state);return state;
+  const state={id,map,districts,impacts,ready:false,focusMarker:null,selected:null};instances.set(id,state);return state;
  }
  function rowsFrom(result){
   const rows=result?.data||result?.rows||window.CWData?.lastDatabaseScenario?.data||window.CWData?.rows?.(activeLevel)||[];
@@ -76,9 +76,41 @@ const CWMap=(()=>{
   p.level=next;scenarioPromise=p;return p;
  }
  function toggleLayer(){/* Legacy compatibility: the focused coastal impact map has no misleading raster toggles. */}
+ function selectDistrict(id,zoom=true){
+  instances.forEach(s=>{
+   let matchLayer=null;
+   s.districts.eachLayer(layer=>{
+    const p=layer.feature?.properties||{},name=p.dname||p.name||p.dtname||p.district||p.dist||"";
+    const match=key(name)===key(id);
+    layer.setStyle({color:match?"#e58a35":"#536b78",weight:match?3:1,fillColor:match?"#f6c98c":"#d9e3d7",fillOpacity:match?.28:.08});
+    if(match)matchLayer=layer;
+   });
+   if(zoom&&matchLayer){s.map.fitBounds(matchLayer.getBounds(),{padding:[24,24],maxZoom:10});matchLayer.openPopup();}
+  });
+  const district=(window.CWData?.districts||[]).find(d=>key(d.id)===key(id)||key(d.name)===key(id));
+  document.dispatchEvent(new CustomEvent("cw:district",{detail:{id,district}}));
+ }
+ function focusLocation(id){
+  const loc=(window.CWData?.locations||[]).find(x=>x.id===id);
+  if(!loc)return false;
+  instances.forEach(s=>{
+   if(s.focusMarker)s.map.removeLayer(s.focusMarker);
+   s.focusMarker=L.circleMarker([Number(loc.lat),Number(loc.lon)],{radius:9,color:"#fff",weight:2,fillColor:"#075985",fillOpacity:1}).addTo(s.map);
+   s.focusMarker.bindPopup("<strong>"+escapeHtml(loc.name)+"</strong><br>"+escapeHtml(loc.district||"Coastal reference location"));
+   s.map.setView([Number(loc.lat),Number(loc.lon)],9);
+  });
+  return true;
+ }
+ async function setMapScenario(id,value){
+  const s=instances.get(id);if(!s)return null;
+  const n=Number(value),level=Math.max(.5,Math.min(2,Number.isFinite(n)?n:1));
+  const result=window.CWData?.loadScenario?await window.CWData.loadScenario(level):{data:window.CWData.rows(level)};
+  renderImpacts(s,{...result,data:result?.data||result?.rows||window.CWData.rows(level)});
+  s.scenarioLevel=level;return result;
+ }
  function zoomBy(direction){instances.forEach(s=>s.map.setZoom(s.map.getZoom()+(direction>0?1:-1)));}
  function resetZoom(){instances.forEach(s=>{const b=s.districts.getBounds();if(b.isValid())s.map.fitBounds(b,{padding:[18,18],maxZoom:7});else s.map.fitBounds(DEFAULT_BOUNDS);});}
  function getMap(id){return instances.get(id)?.map||instances.values().next().value?.map||null;}
  function getRows(){return lastRows.length?lastRows:(window.CWData?.rows?.(activeLevel)||[]);}
- return{init,showScenario,toggleLayer,zoomBy,resetZoom,getMap,getRows,get level(){return activeLevel;},districtCount:()=>geojson?.features?.length||0};
+ return{init,showScenario,toggleLayer,selectDistrict,focusLocation,setMapScenario,zoomBy,resetZoom,getMap,getRows,get level(){return activeLevel;},districtCount:()=>geojson?.features?.length||0};
 })();
