@@ -181,7 +181,14 @@ def _grid_geography(features,width=180,height=108):
                 bx0,by0,bx1,by1=feature_bounds[did]
                 if bx0<=lon<=bx1 and by0<=lat<=by1 and _feature_contains(f,lon,lat):
                     owner[y][x]=did; land[y][x]=True; break
-    return {"min_lon":minlon,"max_lon":maxlon,"min_lat":minlat,"max_lat":maxlat,"dx":dx,"dy":dy,"owner":owner,"land":land}
+    east_edge=[max((x for x in range(width) if land[y][x]),default=-1) for y in range(height)]
+    south_edge=[max((y for y in range(height) if land[y][x]),default=-1) for x in range(width)]
+    sea=[[False]*width for _ in range(height)]
+    for y in range(height):
+        for x in range(width):
+            if not land[y][x] and ((east_edge[y]>=0 and x>east_edge[y]) or (south_edge[x]>=0 and y>south_edge[x])):
+                sea[y][x]=True
+    return {"min_lon":minlon,"max_lon":maxlon,"min_lat":minlat,"max_lat":maxlat,"dx":dx,"dy":dy,"owner":owner,"land":land,"sea":sea}
 
 def _build_geographic_terrain(geo,width=180,height=108):
     from collections import deque
@@ -198,7 +205,8 @@ def _build_geographic_terrain(geo,width=180,height=108):
     cells=[]
     for y in range(height):
         for x in range(width):
-            if not land[y][x]: elev=-.35; sea=1
+            if geo["sea"][y][x]: elev=-.35; sea=1
+            elif not land[y][x]: elev=50.0; sea=0
             else:
                 n=(x*374761393+y*668265263+1442695041)&0xffffffff; n=((n^(n>>13))*1274126177)&0xffffffff
                 noise=(((n^(n>>16))&0xffffffff)/4294967295-.5)*.16
@@ -264,6 +272,7 @@ def database_impact(level):
         terrain=[[0.0]*width for _ in range(height)]; sea=[[False]*width for _ in range(height)]
         for cell in conn.execute("SELECT cell_x,cell_y,elevation_m,is_sea FROM terrain_cells"):
             x,y=cell["cell_x"],cell["cell_y"]; terrain[y][x]=cell["elevation_m"]; sea[y][x]=bool(cell["is_sea"])
+        # Only the eastern and southern exterior of the state is ocean; western/northern land borders stay dry.
         wet=[row[:] for row in sea]; q=deque()
         for y in range(height):
             for x in range(width):
