@@ -14,14 +14,11 @@ const CWMap=(()=>{
  function bounds(f){let xs=[],ys=[];for(const poly of polysOf(f))for(const ring of poly)for(const p of ring){xs.push(p[0]);ys.push(p[1]);}return{minX:Math.min(...xs),maxX:Math.max(...xs),minY:Math.min(...ys),maxY:Math.max(...ys)};}
  function center(f){const b=bounds(f);return[(b.minX+b.maxX)/2,(b.minY+b.maxY)/2];}
  async function loadGeometry(){
-  const r=await fetch("/data/tamil-nadu-districts.geojson.gz.b64",{cache:"force-cache"});if(!r.ok)throw Error("Bundled district geometry unavailable");
-  const b64=(await r.text()).trim(),bin=atob(b64),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
-  if(!("DecompressionStream" in window))throw Error("This browser does not support local map compression");
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-  const geo=JSON.parse(await new Response(stream).text());
+  const r=await fetch("/api/geospatial/boundaries",{headers:{"Accept":"application/geo+json"}});
+  if(!r.ok)throw Error("Local SQLite district boundaries unavailable");
+  const geo=await r.json();
   features=geo.features.map(f=>{const name=f.properties?.name||f.properties?.dtname||f.properties?.district;const d=dataDistrict(name);return{feature:f,name,d,id:d?.id||norm(name),bbox:bounds(f),center:center(f)};}).filter(f=>f.d);
   if(features.length!==38)throw Error("Expected 38 district boundaries; loaded "+features.length);
-  features.sort((a,b)=>a.name.localeCompare(b.name));
  }
  function geoPath(f){return pathsOf(f.feature);}
  function elevationColor(d){const v=Number(d?.elevation??5);const t=Math.max(0,Math.min(1,(v-1)/18));const hue=112-70*t,light=83-25*t;return "hsl("+hue+" 28% "+light+"%)";}
