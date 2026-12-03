@@ -18,9 +18,17 @@
   function selectLocation(id) {
     selected = locations.find(x => x.id === id) || locations[0];
     if (!selected) return;
-    if (pointMarker) pointMarker.remove();
-    pointMarker = L.marker([selected.lat, selected.lon]).addTo(map).bindPopup(`<b>${selected.name}</b><br>${selected.district} reference location`);
-    map.setView([selected.lat, selected.lon], 10);
+
+    // Keep the selector, marker, map centre and displayed location in sync.
+    $("locationSelect").value = selected.id;
+    const popup = `<b>${escapeHTML(selected.name)}</b><br>${escapeHTML(selected.district)} reference location`;
+    if (pointMarker) {
+      pointMarker.setLatLng([selected.lat, selected.lon]).setPopupContent(popup);
+    } else {
+      pointMarker = L.marker([selected.lat, selected.lon]).addTo(map).bindPopup(popup);
+    }
+    map.setView([selected.lat, selected.lon], 10, {animate: true});
+    $("mapLocationLabel").textContent = `Showing: ${selected.district} — ${selected.name} (${Number(selected.lat).toFixed(4)}, ${Number(selected.lon).toFixed(4)})`;
     facilityLayer.clearLayers();
     $("facilityList").innerHTML = '<p class="live-note">Facility records have not been requested for this location.</p>';
     $("facilityCount").textContent = $("healthCount").textContent = $("schoolCount").textContent = "—";
@@ -123,7 +131,7 @@
       $("refreshBtn").addEventListener("click", refreshAll);
       $("elevationBtn").addEventListener("click", loadElevation);
       $("facilitiesBtn").addEventListener("click", loadFacilities);
-      selectLocation("chennai");
+      selectLocation($("locationSelect").value || locations[0].id);
     } catch(e) { $("serviceStatus").textContent = e.message; }
   });
 })();
