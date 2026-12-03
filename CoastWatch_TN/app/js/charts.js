@@ -1,6 +1,6 @@
 /* CoastWatch lightweight responsive SVG charts. Supports line, bar and doughnut. */
 window.Chart=class{
- constructor(target,cfg={}){this.el=target;this.cfg=cfg;this.render();}
+ constructor(target,cfg={}){if(target&&target.tagName==="CANVAS"){const host=document.createElement("div");host.id=target.id;host.className="cw-chart-host";host.style.cssText=target.style.cssText;target.replaceWith(host);this.el=host;}else this.el=target;this.cfg=cfg;this.render();}
  destroy(){if(this.el)this.el.replaceChildren();}
  esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
  render(){
