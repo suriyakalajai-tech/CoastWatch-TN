@@ -27,10 +27,10 @@ const CWMap=(()=>{
  }
  function severity(row,maxArea){
   const area=Math.max(0,Number(row?.affected_km2)||0),score=Number(row?.vulnerability_score)||0;
-  if(area>=maxArea*.72||score>=85)return{color:"#c73535",label:"Very high"};
-  if(area>=maxArea*.42||score>=75)return{color:"#e47732",label:"High"};
-  if(area>0||score>=60)return{color:"#e4b23c",label:"Moderate"};
-  return{color:"#238b83",label:"Lower"};
+  if(area<=0)return{color:"#238b83",label:"No modelled inundation"};
+  if(area>=maxArea*.72)return{color:"#c73535",label:"Very high"};
+  if(area>=maxArea*.42)return{color:"#e47732",label:"High"};
+  return{color:"#e4b23c",label:"Moderate"};
  }
  function renderImpacts(state,result){
   state.impacts.clearLayers();
