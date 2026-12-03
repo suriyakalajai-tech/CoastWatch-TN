@@ -96,5 +96,5 @@ const CWMap=(()=>{
  function selectDistrict(id,zoom=true){if(!features.some(f=>f.id===id))return;selected=id;if(zoom)fitDistrict(id);refresh();const d=CWData.districts.find(x=>x.id===id);document.dispatchEvent(new CustomEvent("cw:district",{detail:{id,district:d}}));}
  function zoomBy(d){if(!view)return;const factor=d>0?.84:1.19,cx=view[0]+view[2]/2,cy=view[1]+view[3]/2;view=[cx-view[2]*factor/2,cy-view[3]*factor/2,view[2]*factor,view[3]*factor];applyView();}
  function resetZoom(){fitState();}
- return{init,showScenario,toggleLayer,selectDistrict,zoomBy,resetZoom,getRows:()=>CWData.rows(level),get layers(){return{...layers};},get level(){return level;},get districtCount:()=>features.length};
+ return{init,showScenario,toggleLayer,selectDistrict,zoomBy,resetZoom,getRows:()=>CWData.rows(level),get layers(){return{...layers};},get level(){return level;},districtCount:()=>features.length};
 })();
