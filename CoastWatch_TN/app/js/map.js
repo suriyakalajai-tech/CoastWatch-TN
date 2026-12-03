@@ -49,7 +49,8 @@ const CWMap=(()=>{
  function init(id){return CWData.ready.then(()=>{render(id);return instances.get(id);});}
  function showScenario(v){level=Math.max(.1,Math.min(10,parseFloat(String(v).replace(/[^0-9.]/g,""))||1));return CWData.ready.then(()=>{instances.forEach(x=>x.render());return CWData.loadScenario(level).catch(err=>{console.warn("Local scenario persistence unavailable",err);return null;}).then(()=>CWData.simulate(level));});}
  function toggleLayer(k,v){if(k in layers){layers[k]=!!v;instances.forEach(x=>x.render());}}
- function zoomBy(delta){zoom=Math.max(1,Math.min(2.4,zoom+delta));instances.forEach(x=>applyTransform(x.el.querySelector("svg")));}function resetZoom(){zoom=1;panX=0;panY=0;instances.forEach(x=>applyTransform(x.el.querySelector("svg")));}\n function toggleDistricts(v){toggleLayer("coastline",v);}function toggleImpact(v){toggleLayer("inundation",v);}
+ function zoomBy(delta){zoom=Math.max(1,Math.min(2.4,zoom+delta));instances.forEach(x=>applyTransform(x.el.querySelector("svg")));}function resetZoom(){zoom=1;panX=0;panY=0;instances.forEach(x=>applyTransform(x.el.querySelector("svg")));}
+ function toggleDistricts(v){toggleLayer("coastline",v);}function toggleImpact(v){toggleLayer("inundation",v);}
  function selectDistrict(id){selected=id;instances.forEach(x=>x.render());}
  function getMap(){return instances.values().next().value||null;}
  return{init,showScenario,toggleDistricts,toggleImpact,toggleLayer,zoomBy,resetZoom,getMap,selectDistrict,getRows:()=>CWData.rows(level),render,svgMarkup,get level(){return level;},get layers(){return{...layers};}};
