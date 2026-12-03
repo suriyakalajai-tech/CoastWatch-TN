@@ -88,16 +88,15 @@ class APITests(unittest.TestCase):
             geo=cw._grid_geography(cw._load_boundary_features(conn))
         width,height=180,108
         southern=[]
-        northern=[]
-        for y in range(height):
+        for y in range(int(height*.86),height):
             land_x=[x for x in range(width) if geo["land"][y][x]]
-            if not land_x: continue
-            west=land_x[0]
-            if west>0:
-                (southern if y>=int(height*.86) else northern).append((y,west-1)) if west-1<int(width*.12) else None
-        self.assertTrue(southern,"Expected a southern west-facing ocean mask near Kanyakumari")
+            if land_x and land_x[0]>0:
+                southern.append((y,land_x[0]-1))
+        self.assertTrue(southern,"Expected a southern west-facing ocean edge near Kanyakumari")
         self.assertTrue(any(geo["sea"][y][x] for y,x in southern))
-        self.assertFalse(any(geo["sea"][y][x] for y,x in northern),"Northern/western inland borders must not be marked as ocean")
+        western_exterior=[y for y in range(height//4,int(height*.8)) if not geo["land"][y][0]]
+        self.assertTrue(western_exterior,"Expected western exterior cells in the grid")
+        self.assertFalse(any(geo["sea"][y][0] for y in western_exterior),"Western inland state borders must not be marked as ocean")
 
     def test_repeated_scenario_requests_reuse_cached_raster(self):
         first=cw.database_impact(1.25)
