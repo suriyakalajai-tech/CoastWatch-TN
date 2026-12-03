@@ -135,8 +135,8 @@ const CWMap = (() => {
     refreshRaster(state,"inundation",result);
     refreshRaster(state,"depth",result);
     state.layers.districts.bringToFront();
-    state.layers.infrastructure.bringToFront();
-    state.layers.coastline.bringToFront();
+    state.layers.infrastructure.eachLayer(layer=>layer.bringToFront?.());
+    state.layers.coastline.eachLayer(layer=>layer.bringToFront?.());
   }
   function init(id,options={}){
     const state=makeMap(id);
