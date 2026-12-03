@@ -38,21 +38,30 @@ const CWMap = (() => {
     instances.set(id,state);
     return state;
   }
+  const rasterCache=new Map();
+  function coastalFeature(feature){
+    const p=feature?.properties||{},name=p.dname||p.name||p.dtname||p.district||p.dist||"";
+    const id=districtId(name);
+    return (window.CWData?.districts||[]).some(d=>d.id===id&&d.coastal);
+  }
   function canvasFor(state,kind,scenario){
-    const W=window.CWData?.W||180,H=window.CWData?.H||108,scale=3,canvas=document.createElement("canvas");
+    const W=window.CWData?.W||180,H=window.CWData?.H||108,scale=2,canvas=document.createElement("canvas");
     canvas.width=W*scale;canvas.height=H*scale;
     const ctx=canvas.getContext("2d",{alpha:true});
     const terrain=window.CWData?.terrain||[];
     const wetSet=new Set((scenario?.wet_cells||[]).map(c=>Array.isArray(c)?c[1]*W+c[0]:c.cell_y*W+c.cell_x));
     const simulated=wetSet.size?null:window.CWData?.simulate?.(activeLevel)?.wet;
     const wetAt=(x,y)=>wetSet.size?wetSet.has(y*W+x):!!simulated?.[y]?.[x];
-    // Clip the raster to the real district boundary so the overlay never paints the sea or outside Tamil Nadu.
+    // Inundation/depth are coastal-study layers only. Elevation remains statewide.
     if(geojson){
       const b=boundsFromGeo(geojson),west=b[0][1],south=b[0][0],east=b[1][1],north=b[1][0];
       const px=lon=>(lon-west)/(east-west)*canvas.width, py=lat=>(north-lat)/(north-south)*canvas.height;
       ctx.beginPath();
       const traceRing=ring=>{ring.forEach((p,i)=>{const x=px(p[0]),y=py(p[1]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();};
-      geojson.features.forEach(f=>{const g=f.geometry;if(g.type==="Polygon")g.coordinates.forEach(traceRing);else if(g.type==="MultiPolygon")g.coordinates.forEach(poly=>poly.forEach(traceRing));});
+      geojson.features.forEach(f=>{
+        if((kind==="inundation"||kind==="depth")&&!coastalFeature(f))return;
+        const g=f.geometry;if(g.type==="Polygon")g.coordinates.forEach(traceRing);else if(g.type==="MultiPolygon")g.coordinates.forEach(poly=>poly.forEach(traceRing));
+      });
       ctx.clip("evenodd");
     }
     for(let y=0;y<H;y++) for(let x=0;x<W;x++){
@@ -74,7 +83,13 @@ const CWMap = (() => {
   function refreshRaster(state,kind,scenario){
     const group=state.layers[kind];group.clearLayers();
     if(!layerState[kind])return;
-    const canvas=canvasFor(state,kind,scenario),url=canvas.toDataURL("image/png");
+    const level=Number(scenario?.scenario_level_m??scenario?.level??activeLevel).toFixed(2);
+    const cacheKey=kind+":"+level+":"+(window.CWData?.districts?.length||0);
+    let url=rasterCache.get(cacheKey);
+    if(!url){
+      const canvas=canvasFor(state,kind,scenario);url=canvas.toDataURL("image/png");rasterCache.set(cacheKey,url);
+      if(rasterCache.size>12)rasterCache.delete(rasterCache.keys().next().value);
+    }
     const image=L.imageOverlay(url,state.overlayBounds,{opacity:1,interactive:false,alt:kind+" simulation layer"});
     group.addLayer(image);
     if(!state.map.hasLayer(group))group.addTo(state.map);
