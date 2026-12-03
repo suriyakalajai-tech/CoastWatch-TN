@@ -694,3 +694,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .cw-facility-legend{display:flex;gap:.6rem;align-items:center;font-size:.72rem;color:var(--text-muted)}
 .cw-facility-dot{width:9px;height:9px;border-radius:50%;background:#a65e3d;border:1px solid white;display:inline-block}
 @media(max-width:700px){.geo-map-canvas{height:520px;min-height:420px}}
+
+
+/* Coastal impact dashboard */
+.geo-note{color:var(--text-muted);font-size:.73rem;line-height:1.55;margin:.7rem 0 0}
+.geo-impact-table{margin-top:1rem;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:1rem;box-shadow:var(--shadow);color:var(--text)}
+.geo-table-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.85rem}
+.geo-table-head small{font-size:.68rem;font-weight:800;letter-spacing:.09em;color:var(--accent)}
+.geo-table-head h2{font-size:1.08rem;margin:.2rem 0}
+.geo-table-head p{font-size:.78rem;color:var(--text-muted);line-height:1.5}
+.geo-table-head>span{font-size:.75rem;color:var(--text-muted);white-space:nowrap}
+.geo-impact-table .table-wrap{max-height:560px;overflow:auto;border:1px solid var(--border);border-radius:9px}
+.geo-impact-table table{width:100%;border-collapse:collapse;min-width:780px}
+.geo-impact-table th{position:sticky;top:0;z-index:2;background:var(--bg);color:var(--text-muted);text-align:left}
+.geo-impact-table td{border-top:1px solid var(--border);color:var(--text);font-variant-numeric:tabular-nums}
+.geo-impact-table tr:hover td{background:var(--accent-light)}
+.geo-impact-table .coastal-cell{color:var(--accent);font-weight:700}
+.geo-impact-table .inland-cell{color:var(--text-muted)}
+@media(max-width:700px){.geo-table-head{align-items:flex-start;flex-direction:column}.geo-impact-table{padding:.75rem}.geo-table-head>span{white-space:normal}}
