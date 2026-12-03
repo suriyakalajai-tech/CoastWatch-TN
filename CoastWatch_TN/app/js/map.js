@@ -1,7 +1,7 @@
 /* CoastWatch TN — connected-cell coastal inundation map. */
 const CWMap=(()=>{
  const states=new Map(),DEFAULT_BOUNDS=[[7.85,76.15],[13.65,80.55]];
- let activeLevel=1,lastScenario=null,lastRows=[],geoPromise=null,geojson=null,scenarioPromise=null;
+ let activeLevel=1,lastScenario=null,lastRows=[],geoPromise=null,geojson=null,scenarioPromise=null,scenarioSeq=0;
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function loadGeo(){if(!geoPromise)geoPromise=fetch("/api/geospatial/boundaries").then(r=>{if(!r.ok)throw Error("District boundaries unavailable");return r.json();}).then(g=>(geojson=g,g));return geoPromise;}
  function makeCanvas(w,h,draw){const c=document.createElement("canvas");c.width=w*2;c.height=h*2;const ctx=c.getContext("2d");ctx.scale(2,2);ctx.imageSmoothingEnabled=false;draw(ctx);return c.toDataURL("image/png");}
@@ -57,9 +57,11 @@ const CWMap=(()=>{
  function showScenario(value){
   const next=Math.max(.5,Math.min(2,Number(value)||1));activeLevel=next;
   if(scenarioPromise&&scenarioPromise.level===next)return scenarioPromise;
+  const requestId=++scenarioSeq;
   const p=(window.CWData?.loadScenario?window.CWData.loadScenario(next):Promise.reject(Error("Scenario API unavailable"))).then(result=>{
    if(!result?.grid||!result?.terrain_grid||!result?.land_mask)throw Error("Scenario response is missing raster terrain layers");
-   lastScenario=result;lastRows=Array.isArray(result.data)?result.data:[];states.forEach(s=>{if(s.ready)render(s,result);});return result;
+   if(requestId===scenarioSeq){lastScenario=result;lastRows=Array.isArray(result.data)?result.data:[];states.forEach(s=>{if(s.ready)render(s,result);});}
+   return result;
   }).finally(()=>{if(scenarioPromise===p)scenarioPromise=null;});
   p.level=next;scenarioPromise=p;return p;
  }
