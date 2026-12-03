@@ -644,7 +644,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 /* Geographic district map — bundled GeoJSON rendered as one integrated GIS canvas */
 .geo-map-canvas{background:#e6f1f3!important}
 .cw-map-frame{background:#e6f1f3!important}
-.cw-map-svg{width:100%;height:100%;min-height:520px;display:block;user-select:none;touch-action:pan-y}
+.cw-map-svg{width:100%;height:100%;min-height:520px;display:block;user-select:none;touch-action:none}
 .cw-map-svg .cw-district{cursor:pointer;transition:fill .16s,stroke-width .16s}
 .cw-map-svg .cw-district:hover{stroke:#e88a35;stroke-width:2.6;filter:brightness(1.025)}
 .cw-map-svg .cw-map-label{font-family:var(--font);letter-spacing:.01em}
