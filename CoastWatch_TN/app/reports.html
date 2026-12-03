@@ -136,11 +136,15 @@
       window._lastReport = content;
     });
 
-    document.getElementById("btnPrint").addEventListener("click", () => {
+    document.getElementById("btnPrint").addEventListener("click", async () => {
       if (!window._lastReport) {
-        document.getElementById("btnGen").click();
+        await CWData.ready;
+        const content = buildReport();
+        document.getElementById("reportContent").textContent = content;
+        document.getElementById("reportPreview").style.display = "block";
+        window._lastReport = content;
       }
-      setTimeout(() => window.print(), 200);
+      window.print();
     });
 
     document.getElementById("btnSaveRep").addEventListener("click", async () => {
