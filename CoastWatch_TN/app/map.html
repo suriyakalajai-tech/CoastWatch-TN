@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Geospatial Explorer | CoastWatch TN</title>
-<link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/css/styles.css">
 <style>
 .map-workspace{display:grid;grid-template-columns:270px minmax(0,1fr);gap:1rem}
 .map-stage{position:relative}.map-stage .map-container{height:650px}
@@ -38,27 +38,7 @@
 <div class="map-key"><span class="key-item"><i class="key-dot" style="background:#238b9b"></i>Lower relative impact</span><span class="key-item"><i class="key-dot" style="background:#d7b64a"></i>Moderate</span><span class="key-item"><i class="key-dot" style="background:#e28b36"></i>Elevated</span><span class="key-item"><i class="key-dot" style="background:#c2413b"></i>Highest relative impact</span></div>
 <p class="text-muted" style="font-size:.78rem">District polygons show administrative boundaries. Fill colour represents relative modelled impact by district; it does not represent a surveyed flood perimeter. Boundary source: geoBoundaries India ADM2 (2021).</p></section>
 </div></main><footer class="site-footer">CoastWatch TN · Coastal Inundation Decision Support</footer>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/js/theme.js"></script><script src="/js/map.js"></script>
+<script src="/js/simulation-data.js"></script><script src="/js/theme.js"></script><script src="/js/map.js"></script>
 <script>
-async function loadSummary(sc){
- try{
-  const p=await(await fetch("/api/impact?scenario="+encodeURIComponent(sc))).json();
-  const rows=(p.data||[]).filter(x=>x.coastal);
-  document.getElementById("coastalCount").textContent=rows.length;
-  document.getElementById("totalArea").textContent=rows.reduce((sum,x)=>sum+(Number(x.affected_km2)||0),0).toFixed(1);
-  document.getElementById("activeScenario").textContent=sc.replace("m"," m");
- }catch(e){console.error(e);}
-}
-document.addEventListener("DOMContentLoaded",async()=>{
- await CWMap.init("fullMap",{zoom:6});
- const reset=()=>CWMap.getMap()?.fitBounds([[8.0,76.2],[13.6,80.5]]);
- document.getElementById("resetView").addEventListener("click",reset);
- document.querySelectorAll('input[name="scenario"]').forEach(el=>el.addEventListener("change",async()=>{
-  await CWMap.showScenario(el.value);
-  await loadSummary(el.value);
- }));
- document.getElementById("districtLayer").addEventListener("change",e=>CWMap.toggleDistricts(e.target.checked));
- document.getElementById("impactLayer").addEventListener("change",e=>CWMap.toggleImpact(e.target.checked));
- await loadSummary("1.0m");
-});
+document.addEventListener("DOMContentLoaded",async()=>{await CWMap.init("fullMap");const rows=CWData.rows(1);const coastal=rows.filter(x=>x.coastal);document.getElementById("coastalCount").textContent=coastal.length;document.getElementById("totalArea").textContent=coastal.reduce((a,x)=>a+x.affected_km2,0).toFixed(1);document.querySelectorAll('input[name="scenario"]').forEach(el=>el.addEventListener("change",()=>{CWMap.showScenario(el.value);const r=CWData.rows(parseFloat(el.value));document.getElementById("totalArea").textContent=r.filter(x=>x.coastal).reduce((a,x)=>a+x.affected_km2,0).toFixed(1);document.getElementById("activeScenario").textContent=el.value.replace("m"," m");}));document.getElementById("districtLayer").addEventListener("change",e=>CWMap.toggleDistricts(e.target.checked));document.getElementById("impactLayer").addEventListener("change",e=>CWMap.toggleImpact(e.target.checked));document.getElementById("resetView").addEventListener("click",()=>CWMap.render("fullMap"));document.getElementById("mapStatus").textContent="38 local district shapes ready";});
 </script></body></html>
