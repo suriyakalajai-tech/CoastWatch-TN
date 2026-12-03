@@ -34,7 +34,7 @@
 <div class="map-control-title">Map navigation</div><button class="btn btn-outline btn-block" id="resetView">Reset map extent</button>
 <div class="map-kpi"><div><strong id="coastalCount">—</strong><span>Coastal districts</span></div><div><strong id="totalArea">—</strong><span>Modelled km²</span></div><div><strong id="activeScenario">1.0 m</strong><span>Active scenario</span></div></div>
 </aside>
-<section class="map-stage card"><div class="flex-between"><h3> Tamil Nadu coastal region</h3><span class="live-status">Model view</span></div><div class="map-container"><div id="fullMap" style="width:100%;height:100%"></div></div>
+<section class="map-stage card"><div class="flex-between"><h3> Tamil Nadu coastal region</h3><span class="live-status" id="mapStatus">Loading district boundaries…</span></div><div class="map-container"><div id="fullMap" style="width:100%;height:100%"></div></div>
 <div class="map-key"><span class="key-item"><i class="key-dot" style="background:#238b9b"></i>Lower relative impact</span><span class="key-item"><i class="key-dot" style="background:#d7b64a"></i>Moderate</span><span class="key-item"><i class="key-dot" style="background:#e28b36"></i>Elevated</span><span class="key-item"><i class="key-dot" style="background:#c2413b"></i>Highest relative impact</span></div>
 <p class="text-muted" style="font-size:.78rem">District polygons show administrative boundaries. Fill colour represents relative modelled impact by district; it does not represent a surveyed flood perimeter. Boundary source: geoBoundaries India ADM2 (2021).</p></section>
 </div></main><footer class="site-footer">CoastWatch TN · Coastal Inundation Decision Support</footer>
@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  document.getElementById("resetView").addEventListener("click",reset);
  document.querySelectorAll('input[name="scenario"]').forEach(el=>el.addEventListener("change",()=>{CWMap.showScenario(el.value);document.getElementById("activeScenario").textContent=el.value.replace("m"," m");loadSummary(el.value)}));
  document.getElementById("districtLayer").addEventListener("change",e=>CWMap.toggleDistricts(e.target.checked));
- document.getElementById("impactLayer").addEventListener("change",e=>CWMap.toggleImpact(e.target.checked));else CWMap.toggleScenario("",false)});
+ document.getElementById("impactLayer").addEventListener("change",e=>CWMap.toggleImpact(e.target.checked));});
  loadSummary("1.0m");
  async function loadSummary(sc){try{const p=await(await fetch("/api/impact?scenario="+encodeURIComponent(sc))).json();const rows=(p.data||[]).filter(x=>x.coastal);document.getElementById("coastalCount").textContent=rows.length;document.getElementById("totalArea").textContent=rows.reduce((s,x)=>s+(Number(x.affected_km2)||0),0).toFixed(1);document.getElementById("activeScenario").textContent=sc.replace("m"," m")}catch(e){}}
 });
