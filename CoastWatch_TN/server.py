@@ -192,7 +192,7 @@ def _grid_geography(features,width=180,height=108):
     for y in range(height):
         for x in range(width):
             east_ocean=east_edge[y]>=0 and x>east_edge[y]
-            south_ocean=south_edge[x]>=0 and y>south_edge[x]
+            south_ocean=x>=int(width*0.12) and south_edge[x]>=0 and y>south_edge[x]
             west_ocean=y>=arabian_coast_start and x<west_edge[y]
             if not land[y][x] and (east_ocean or south_ocean or west_ocean):
                 sea[y][x]=True
