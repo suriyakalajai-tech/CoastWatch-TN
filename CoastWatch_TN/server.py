@@ -115,135 +115,214 @@ CREATE TABLE IF NOT EXISTS scenario_district_results (
 );
 CREATE TABLE IF NOT EXISTS district_boundaries (
  district_name TEXT PRIMARY KEY, feature_json TEXT NOT NULL
-);""")
+);
+CREATE TABLE IF NOT EXISTS geo_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);""")
     return conn
 
+def _norm_geo_name(value):
+    return "".join(ch for ch in str(value or "").lower() if ch.isalpha()).removeprefix("the")
+
+def _point_in_ring(lon, lat, ring):
+    inside=False
+    if not ring: return False
+    j=len(ring)-1
+    for i in range(len(ring)):
+        xi,yi=ring[i][0],ring[i][1]; xj,yj=ring[j][0],ring[j][1]
+        if ((yi>lat)!=(yj>lat)) and lon < (xj-xi)*(lat-yi)/(yj-yi)+xi: inside=not inside
+        j=i
+    return inside
+
+def _feature_contains(feature, lon, lat):
+    geometry=feature.get("geometry") or {}; kind=geometry.get("type"); coords=geometry.get("coordinates") or []
+    polygons=[coords] if kind=="Polygon" else coords if kind=="MultiPolygon" else []
+    for polygon in polygons:
+        if polygon and _point_in_ring(lon,lat,polygon[0]) and not any(_point_in_ring(lon,lat,h) for h in polygon[1:]): return True
+    return False
+
+def _load_boundary_features(conn):
+    features=[json.loads(r["feature_json"]) for r in conn.execute("SELECT feature_json FROM district_boundaries")]
+    if len(features)!=38: raise RuntimeError(f"Expected 38 bundled district boundaries; database has {len(features)}")
+    return features
+
+def _grid_geography(features,width=180,height=108):
+    points=[]
+    for f in features:
+        g=f.get("geometry") or {}; c=g.get("coordinates") or []
+        for poly in ([c] if g.get("type")=="Polygon" else c if g.get("type")=="MultiPolygon" else []):
+            for ring in poly: points.extend(ring)
+    if not points: raise RuntimeError("Bundled district GeoJSON contains no polygon coordinates")
+    minlon=min(p[0] for p in points); maxlon=max(p[0] for p in points)
+    minlat=min(p[1] for p in points); maxlat=max(p[1] for p in points)
+    if maxlon<=minlon or maxlat<=minlat: raise RuntimeError("Invalid district boundary extent")
+    dx=(maxlon-minlon)/width; dy=(maxlat-minlat)/height
+    registry={_norm_geo_name(d["name"]):d["id"] for d in DISTRICT_REGISTRY}
+    aliases={"kanchipuram":"kancheepuram","villupuram":"viluppuram","kanyakumari":"kanniyakumari","thiruvallur":"tiruvallur","thiruvarur":"tiruvarur","tuticorin":"thoothukudi","tirupattur":"tirupathur"}
+    byid={}
+    for f in features:
+        p=f.get("properties") or {}; key=_norm_geo_name(p.get("name") or p.get("dtname") or p.get("district"))
+        key=aliases.get(key,key); did=registry.get(key)
+        if did: byid[did]=f
+    if len(byid)!=38:
+        unmatched=sorted(set(registry)-{_norm_geo_name((f.get("properties") or {}).get("name") or (f.get("properties") or {}).get("dtname") or (f.get("properties") or {}).get("district")) for f in features})
+        found=sorted((f.get("properties") or {}).get("name") or (f.get("properties") or {}).get("dtname") or (f.get("properties") or {}).get("district") or "<missing>" for f in features)
+        raise RuntimeError(f"District GeoJSON name matching failed: {len(byid)}/38; registry keys missing={unmatched}; boundary names={found}")
+    owner=[[None]*width for _ in range(height)]; land=[[False]*width for _ in range(height)]
+    feature_bounds={}
+    for did,f in byid.items():
+        g=f.get("geometry") or {}; c=g.get("coordinates") or []
+        polys=[c] if g.get("type")=="Polygon" else c if g.get("type")=="MultiPolygon" else []
+        pts=[p for poly in polys for ring in poly for p in ring]
+        feature_bounds[did]=(min(p[0] for p in pts),min(p[1] for p in pts),max(p[0] for p in pts),max(p[1] for p in pts))
+    for y in range(height):
+        lat=maxlat-(y+.5)*dy
+        for x in range(width):
+            lon=minlon+(x+.5)*dx
+            for did,f in byid.items():
+                bx0,by0,bx1,by1=feature_bounds[did]
+                if bx0<=lon<=bx1 and by0<=lat<=by1 and _feature_contains(f,lon,lat):
+                    owner[y][x]=did; land[y][x]=True; break
+    east_edge=[max((x for x in range(width) if land[y][x]),default=-1) for y in range(height)]
+    south_edge=[max((y for y in range(height) if land[y][x]),default=-1) for x in range(width)]
+    sea=[[False]*width for _ in range(height)]
+    for y in range(height):
+        for x in range(width):
+            if not land[y][x] and ((east_edge[y]>=0 and x>east_edge[y]) or (south_edge[x]>=0 and y>south_edge[x])):
+                sea[y][x]=True
+    return {"min_lon":minlon,"max_lon":maxlon,"min_lat":minlat,"max_lat":maxlat,"dx":dx,"dy":dy,"owner":owner,"land":land,"sea":sea}
+
+def _build_geographic_terrain(geo,width=180,height=108):
+    from collections import deque
+    land=geo["land"]; dist=[[10**6]*width for _ in range(height)]; q=deque()
+    for y in range(height):
+        for x in range(width):
+            if land[y][x] and any(not(0<=nx<width and 0<=ny<height) or not land[ny][nx] for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
+                dist[y][x]=0; q.append((x,y))
+    while q:
+        x,y=q.popleft()
+        for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+            if 0<=nx<width and 0<=ny<height and land[ny][nx] and dist[ny][nx]>dist[y][x]+1:
+                dist[ny][nx]=dist[y][x]+1; q.append((nx,ny))
+    cells=[]
+    for y in range(height):
+        for x in range(width):
+            if geo["sea"][y][x]: elev=-.35; sea=1
+            elif not land[y][x]: elev=50.0; sea=0
+            else:
+                n=(x*374761393+y*668265263+1442695041)&0xffffffff; n=((n^(n>>13))*1274126177)&0xffffffff
+                noise=(((n^(n>>16))&0xffffffff)/4294967295-.5)*.16
+                elev=max(.1,round(.18+dist[y][x]*.72+noise,4)); sea=0
+            cells.append((x,y,elev,sea))
+    return cells
+
 def seed_geospatial_database():
-    """Create the bundled CoastWatch data store once; no remote database or data source."""
+    """Idempotently seed local district, boundary, asset and illustrative terrain data."""
+    width,height=180,108
     with geo_db() as conn:
-        count=conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0]
-        if count == 0:
-            for d in DISTRICT_REGISTRY:
-                base=DEMO_BASE_AREA.get(d["name"],0)
-                seed=sum(ord(c) for c in d["name"])
-                vulnerability=round(48+(seed%45),1) if d["coastal"] else 0
-                elevation=round(1.2+(seed%75)/10,1) if d["coastal"] else 0
-                conn.execute("""INSERT INTO geo_districts
-                    (district_id,name,latitude,longitude,coastal,base_area_km2,base_population,
-                     vulnerability_score,reference_elevation_m,status)
-                    VALUES(?,?,?,?,?,?,?,?,?,?)""",
-                    (d["id"],d["name"],d["lat"],d["lon"],int(d["coastal"]),base,
-                     int(base*(850+(seed%3350))),vulnerability,elevation,d["status"]))
-            for loc in COASTAL_LOCATIONS:
-                conn.execute("INSERT OR IGNORE INTO coastal_locations VALUES(?,?,?,?,?)",
-                    (loc["id"],loc["district"].lower().replace(" ","-"),loc["name"],loc["lat"],loc["lon"]))
-            # A deterministic local terrain surface with a continuous sea edge and low drainage corridors.
-            width,height=180,108
-            cells=[]
-            for y in range(height):
-                coast_x=132+round(3*math.sin(y/12)+2*math.sin(y/5))
-                for x in range(width):
-                    is_sea=int(x>=coast_x)
-                    if is_sea: elevation=-0.35
-                    else:
-                        seed=(x*374761393+y*668265263+1442695041)&0xffffffff
-                        seed=((seed^(seed>>13))*1274126177)&0xffffffff
-                        noise=(((seed^(seed>>16))&0xffffffff)/4294967295-.5)*.55
-                        ch_a=abs(y-(26+.34*x+7*math.sin(x/15)))<2.3
-                        ch_b=abs(y-(77-.22*x+5*math.sin(x/13)))<1.8
-                        basin=abs(y-(53+10*math.sin(x/22)))<5 and x>74
-                        elevation=max(.04,(coast_x-x)*.047+noise+(-.62 if ch_a or ch_b else 0)+(-.42 if basin else 0)+.12*math.sin(y/8))
-                    cells.append((x,y,round(elevation,4),is_sea))
-            conn.executemany("INSERT INTO terrain_cells VALUES(?,?,?,?)",cells)
-            # Bundled representative assets; clearly marked as model inventory.
-            for loc in COASTAL_LOCATIONS:
-                district_id=loc["district"].lower().replace(" ","-")
-                for idx,kind in enumerate(FACILITY_TYPES):
-                    titles={"hospital":"District Hospital","clinic":"Primary Health Centre","school":"Government School","fire_station":"Fire & Rescue Station","police":"Police Station","shelter":"Coastal Relief Shelter"}
-                    conn.execute("INSERT OR IGNORE INTO facility_assets VALUES(?,?,?,?,?,?)",
-                        (f"{loc['id']}-{idx}",district_id,f"{loc['district']} {titles[kind]}",kind,
-                         loc["lat"]+(idx-2)*.012,loc["lon"]+(idx-2)*.014))
-            conn.commit()
+        for d in DISTRICT_REGISTRY:
+            base=DEMO_BASE_AREA.get(d["name"],0); seed=sum(ord(c) for c in d["name"])
+            vulnerability=round(48+(seed%45),1) if d["coastal"] else 0
+            elevation=round(1.2+(seed%75)/10,1) if d["coastal"] else 0
+            conn.execute("""INSERT INTO geo_districts VALUES(?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(district_id) DO UPDATE SET name=excluded.name,latitude=excluded.latitude,longitude=excluded.longitude,
+                coastal=excluded.coastal,base_area_km2=excluded.base_area_km2,base_population=excluded.base_population,
+                vulnerability_score=excluded.vulnerability_score,reference_elevation_m=excluded.reference_elevation_m,status=excluded.status""",
+                (d["id"],d["name"],d["lat"],d["lon"],int(d["coastal"]),base,int(base*(850+(seed%3350))),vulnerability,elevation,d["status"]))
+        boundary_file=APP/"data"/"tamil-nadu-districts.geojson.gz.b64"
         boundary_count=conn.execute("SELECT COUNT(*) FROM district_boundaries").fetchone()[0]
-        if boundary_count == 0:
-            boundary_file=APP / "data" / "tamil-nadu-districts.geojson.gz.b64"
-            if boundary_file.exists():
-                packed=base64.b64decode(boundary_file.read_text(encoding="ascii").strip())
-                boundary_geo=json.loads(gzip.decompress(packed).decode("utf-8"))
-                for feature in boundary_geo.get("features",[]):
-                    name=(feature.get("properties") or {}).get("name") or (feature.get("properties") or {}).get("dtname")
-                    if name:
-                        conn.execute("INSERT OR REPLACE INTO district_boundaries VALUES(?,?)",
-                                     (name,json.dumps(feature,separators=(",",":"))))
-                conn.commit()
+        if boundary_count!=38:
+            if not boundary_file.exists(): raise RuntimeError("Bundled district boundary file is missing")
+            packed=base64.b64decode(boundary_file.read_text(encoding="ascii").strip())
+            geojson=json.loads(gzip.decompress(packed).decode("utf-8")); features=geojson.get("features",[])
+            if len(features)!=38: raise RuntimeError(f"Bundled GeoJSON must contain 38 features; found {len(features)}")
+            conn.execute("DELETE FROM district_boundaries")
+            for f in features:
+                p=f.get("properties") or {}; name=p.get("name") or p.get("dtname") or p.get("district")
+                if name: conn.execute("INSERT OR REPLACE INTO district_boundaries VALUES(?,?)",(name,json.dumps(f,separators=(",",":"))))
+        features=_load_boundary_features(conn)
+        for loc in COASTAL_LOCATIONS:
+            did=loc["district"].lower().replace(" ","-")
+            conn.execute("""INSERT INTO coastal_locations VALUES(?,?,?,?,?) ON CONFLICT(location_id) DO UPDATE SET
+                district_id=excluded.district_id,name=excluded.name,latitude=excluded.latitude,longitude=excluded.longitude""",
+                (loc["id"],did,loc["name"],loc["lat"],loc["lon"]))
+            for idx,kind in enumerate(FACILITY_TYPES):
+                titles={"hospital":"District Hospital","clinic":"Primary Health Centre","school":"Government School","fire_station":"Fire & Rescue Station","police":"Police Station","shelter":"Coastal Relief Shelter"}
+                conn.execute("""INSERT INTO facility_assets VALUES(?,?,?,?,?,?) ON CONFLICT(asset_id) DO UPDATE SET
+                    district_id=excluded.district_id,name=excluded.name,asset_type=excluded.asset_type,latitude=excluded.latitude,longitude=excluded.longitude""",
+                    (f"{loc['id']}-{idx}",did,f"{loc['district']} {titles[kind]}",kind,loc["lat"]+(idx-2)*.012,loc["lon"]+(idx-2)*.014))
+        meta=conn.execute("SELECT value FROM geo_metadata WHERE key='terrain_model'").fetchone()
+        n=conn.execute("SELECT COUNT(*) FROM terrain_cells").fetchone()[0]
+        if not meta or meta["value"]!="boundary-distance-grid-v2" or n!=width*height:
+            geo=_grid_geography(features,width,height); cells=_build_geographic_terrain(geo,width,height)
+            conn.execute("DELETE FROM terrain_cells"); conn.executemany("INSERT INTO terrain_cells VALUES(?,?,?,?)",cells)
+            conn.execute("""INSERT INTO geo_metadata VALUES('terrain_model','boundary-distance-grid-v2')
+                ON CONFLICT(key) DO UPDATE SET value=excluded.value""")
+        conn.commit()
         return {"database":str(GEO_DB.relative_to(ROOT)),"districts":conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],
-                "boundaries":conn.execute("SELECT COUNT(*) FROM district_boundaries").fetchone()[0],
-                "terrain_cells":conn.execute("SELECT COUNT(*) FROM terrain_cells").fetchone()[0],
-                "facilities":conn.execute("SELECT COUNT(*) FROM facility_assets").fetchone()[0]}
+            "boundaries":conn.execute("SELECT COUNT(*) FROM district_boundaries").fetchone()[0],
+            "terrain_cells":conn.execute("SELECT COUNT(*) FROM terrain_cells").fetchone()[0],
+            "facilities":conn.execute("SELECT COUNT(*) FROM facility_assets").fetchone()[0]}
 
 def database_impact(level):
-    """Run a connected-cell inundation calculation against the terrain stored in SQLite."""
-    def flood_cells(water_level, terrain):
-        height=len(terrain); width=len(terrain[0]) if height else 0
-        wet=[[False]*width for _ in range(height)]; queue=[]
-        for y in range(height):
-            coast_x=132+round(3*math.sin(y/12)+2*math.sin(y/5))
-            for x in range(coast_x,width): wet[y][x]=True
-            sx=coast_x-1
-            if sx>=0 and terrain[y][sx]<=water_level:
-                wet[y][sx]=True; queue.append((sx,y))
-        head=0
-        while head<len(queue):
-            x,y=queue[head]; head+=1
-            for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
-                if 0<=nx<width and 0<=ny<height and not wet[ny][nx] and terrain[ny][nx]<=water_level:
-                    wet[ny][nx]=True; queue.append((nx,ny))
-        counts=[0]*14; land_cells=0
-        for y in range(height):
-            coast_x=132+round(3*math.sin(y/12)+2*math.sin(y/5))
-            for x in range(min(coast_x,width)):
-                if wet[y][x]:
-                    land_cells+=1; counts[min(13,int(y/height*14))]+=1
-        return counts,land_cells
+    """Flood-fill the boundary-aligned illustrative raster and aggregate by actual district polygons."""
+    from collections import deque
+    width,height=180,108
     with geo_db() as conn:
         profiles=[dict(r) for r in conn.execute("SELECT * FROM geo_districts ORDER BY name")]
-        cells=conn.execute("SELECT cell_x,cell_y,elevation_m FROM terrain_cells ORDER BY cell_y,cell_x").fetchall()
-        facilities=conn.execute("SELECT district_id,COUNT(*) AS n FROM facility_assets GROUP BY district_id").fetchall()
-        facility_counts={r["district_id"]:r["n"] for r in facilities}
-        grid=[[0.0]*180 for _ in range(108)]
-        for c in cells: grid[c["cell_y"]][c["cell_x"]]=c["elevation_m"]
-        counts,land_cells=flood_cells(level,grid)
-        baseline,_=flood_cells(1.0,grid)
+        geo=_grid_geography(_load_boundary_features(conn),width,height)
+        terrain=[[0.0]*width for _ in range(height)]; sea=[[False]*width for _ in range(height)]
+        for cell in conn.execute("SELECT cell_x,cell_y,elevation_m,is_sea FROM terrain_cells"):
+            x,y=cell["cell_x"],cell["cell_y"]; terrain[y][x]=cell["elevation_m"]; sea[y][x]=bool(cell["is_sea"])
+        # Only the eastern and southern exterior of the state is ocean; western/northern land borders stay dry.
+        wet=[row[:] for row in sea]; q=deque()
+        for y in range(height):
+            for x in range(width):
+                if not sea[y][x] and terrain[y][x]<=level and any(
+                    not(0<=nx<width and 0<=ny<height) or sea[ny][nx]
+                    for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
+                    wet[y][x]=True; q.append((x,y))
+        while q:
+            x,y=q.popleft()
+            for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
+                if 0<=nx<width and 0<=ny<height and not wet[ny][nx] and geo["land"][ny][nx] and terrain[ny][nx]<=level:
+                    wet[ny][nx]=True; q.append((nx,ny))
+        totals={d["district_id"]:0 for d in profiles}; counts=totals.copy(); areas={d["district_id"]:0.0 for d in profiles}; wetareas=areas.copy()
+        for y in range(height):
+            lat=geo["max_lat"]-(y+.5)*geo["dy"]
+            cell_area=111.32*geo["dx"]*math.cos(math.radians(lat))*110.574*geo["dy"]
+            for x in range(width):
+                did=geo["owner"][y][x]
+                if did:
+                    totals[did]+=1; areas[did]+=cell_area
+                    if wet[y][x]: counts[did]+=1; wetareas[did]+=cell_area
+        facilities={d["district_id"]:0 for d in profiles}
+        for asset in conn.execute("SELECT district_id,latitude,longitude FROM facility_assets"):
+            x=int((asset["longitude"]-geo["min_lon"])/geo["dx"]); y=int((geo["max_lat"]-asset["latitude"])/geo["dy"])
+            if 0<=x<width and 0<=y<height and wet[y][x]: facilities[asset["district_id"]]=facilities.get(asset["district_id"],0)+1
         run=conn.execute("INSERT INTO scenario_runs(water_level_m,created_at,model_version) VALUES(?,?,?)",
-                         (level,now_iso(),"coastwatch-local-1.1"))
-        run_id=run.lastrowid
-        coastal_index=0; results=[]
+            (level,now_iso(),"boundary-grid-demo-2.0")); run_id=run.lastrowid; results=[]
         for d in profiles:
-            if not d["coastal"]:
-                area,pop,fac=0.0,0,0; risk="Outside coastal scope"
-            else:
-                ratio=counts[coastal_index]/max(1,baseline[coastal_index]); coastal_index+=1
-                area=round(d["base_area_km2"]*ratio,1)
-                pop=round(d["base_population"]*ratio)
-                fac=min(facility_counts.get(d["district_id"],0),round(facility_counts.get(d["district_id"],0)*ratio))
-                score=d["vulnerability_score"]
-                risk="Very High" if score>=82 else "High" if score>=68 else "Moderate" if score>=55 else "Low"
-            conn.execute("INSERT INTO scenario_district_results VALUES(?,?,?,?,?,?,?)",
-                         (run_id,d["district_id"],area,pop,fac,d["vulnerability_score"],risk))
-            results.append({"id":d["district_id"],"name":d["name"],"lat":d["latitude"],"lon":d["longitude"],
-                "coastal":bool(d["coastal"]),"scenario_level_m":level,"affected_km2":area,
-                "exposed_population":pop,"facilities_at_risk":fac,"vulnerability_score":d["vulnerability_score"],
-                "mean_elevation_m":d["reference_elevation_m"],"risk_class":risk,
-                "status":"SIMULATED IMPACT" if d["coastal"] else "NOT AFFECTED",
-                "data_type":"LOCAL DATABASE SIMULATION"})
+            did=d["district_id"]; ratio=counts[did]/max(1,totals[did]); area=round(wetareas[did],2); pop=round(d["base_population"]*ratio)
+            score=d["vulnerability_score"]
+            risk="Outside coastal scope" if not d["coastal"] else ("Very High" if score>=82 else "High" if score>=68 else "Moderate" if score>=55 else "Low")
+            status="SIMULATED IMPACT" if area>0 else ("NO CELLS INUNDATED" if d["coastal"] else "OUTSIDE COASTAL STUDY")
+            fac=facilities[did]
+            conn.execute("INSERT INTO scenario_district_results VALUES(?,?,?,?,?,?,?)",(run_id,did,area,pop,fac,score,risk))
+            results.append({"id":did,"name":d["name"],"lat":d["latitude"],"lon":d["longitude"],"coastal":bool(d["coastal"]),
+                "scenario_level_m":level,"affected_km2":area,"exposed_population":pop,"facilities_at_risk":fac,
+                "vulnerability_score":score,"mean_elevation_m":d["reference_elevation_m"],"risk_class":risk,"status":status,
+                "data_type":"LOCAL DATABASE SIMULATION","model_method":"ILLUSTRATIVE BOUNDARY-ALIGNED GRID; NOT OBSERVED DEM DATA","district_grid_cells":totals[did],"inundated_grid_cells":counts[did]})
         conn.commit()
         coast=[r for r in results if r["coastal"]]
-        return {"run_id":run_id,"data":results,"scenario_level_m":level,"connected_land_cells":land_cells,
-                "summary":{"districts":len(results),"coastal_districts":len(coast),
-                    "affected_area_km2":round(sum(x["affected_km2"] for x in coast),1),
-                    "exposed_population":sum(x["exposed_population"] for x in coast),
-                    "facilities_at_risk":sum(x["facilities_at_risk"] for x in coast),
-                    "highest_impact":max(coast,key=lambda x:x["affected_km2"])["name"]}}
+        impacted=[r for r in results if r["affected_km2"]>0]
+        wet_cells=[[x,y] for y in range(height) for x in range(width) if wet[y][x] and not sea[y][x]]
+        return {"run_id":run_id,"data":results,"scenario_level_m":level,"connected_land_cells":len(wet_cells),
+            "grid":{"width":width,"height":height,"bounds":{"min_lon":geo["min_lon"],"max_lon":geo["max_lon"],"min_lat":geo["min_lat"],"max_lat":geo["max_lat"]}},
+            "wet_cells":wet_cells,
+            "summary":{"districts":len(results),"coastal_districts":len(coast),"impacted_districts":len(impacted),
+                "affected_area_km2":round(sum(r["affected_km2"] for r in results),2),
+                "exposed_population":sum(r["exposed_population"] for r in results),
+                "facilities_at_risk":sum(r["facilities_at_risk"] for r in results),
+                "highest_impact":max(results,key=lambda r:r["affected_km2"])["name"] if impacted else None}}
 
 
 def now_iso():
