@@ -3,7 +3,7 @@ const CWMap = (() => {
   const instances = new Map();
   const COLORS = { "0.5m":"#3b82f6", "1.0m":"#f59e0b", "1.5m":"#ef4444", "2.0m":"#7c3aed" };
   const DEFAULT_BOUNDS = [[7.9,76.2],[13.6,80.5]];
-  const layerState = { inundation:true, depth:true, elevation:false, infrastructure:true, coastline:true };
+  const layerState = { inundation:true, depth:true, elevation:false, infrastructure:true, coastline:false };
   let activeLevel = 1, scenarioPromise = null, lastScenario = null, geoPromise = null, geojson = null;
   const norm = s => String(s || "").toLowerCase().replace(/[^a-z]/g,"").replace(/^the/,"");
   const aliases = { kanchipuram:"kancheepuram", tirupattur:"tirupathur", villupuram:"viluppuram", thiruvallur:"tiruvallur", tuticorin:"thoothukudi", nilgiris:"thenilgiris" };
@@ -94,19 +94,13 @@ const CWMap = (() => {
     group.addLayer(image);
     if(!state.map.hasLayer(group))group.addTo(state.map);
   }
+  // The previous implementation inferred a shoreline from the first negative
+  // terrain cell in each raster row. That is not a coastline: it creates a
+  // long artificial diagonal/rectangular line across inland Tamil Nadu.
+  // The OpenStreetMap basemap already provides the geographic shoreline.
+  // Keep this compatibility function so existing controls remain safe.
   function drawCoastline(state){
-    const group=state.layers.coastline;group.clearLayers();
-    if(!layerState.coastline)return;
-    const terrain=window.CWData?.terrain||[],W=window.CWData?.W||180,H=window.CWData?.H||108;
-    const b=boundsFromGeo(geojson||{features:[]}),west=b[0][1],south=b[0][0],east=b[1][1],north=b[1][0];
-    const line=[];
-    for(let y=0;y<H;y++){
-      let x=0;while(x<W && Number(terrain[y]?.[x]??0)>=0)x++;
-      const lon=west+(x/W)*(east-west),lat=north-(y+.5)/H*(north-south);
-      line.push([lat,lon]);
-    }
-    if(line.length)L.polyline(line,{color:"#087e9b",weight:2.5,opacity:.95,dashArray:"5 3",lineCap:"round"}).bindTooltip("Illustrative model shoreline reference").addTo(group);
-    if(!state.map.hasLayer(group))group.addTo(state.map);
+    state.layers.coastline.clearLayers();
   }
   function addFacilities(state){
     const group=state.layers.infrastructure;group.clearLayers();
