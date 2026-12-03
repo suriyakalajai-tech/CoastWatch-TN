@@ -71,7 +71,7 @@ const CWMap=(()=>{
   });
  }
  function showScenario(value,targetId){
-  const next=Math.max(.5,Math.min(2,Number(value)||1));activeLevel=next;
+  const next=Math.max(.1,Math.min(10,Number(value)||1));activeLevel=next;
   if(scenarioPromise&&scenarioPromise.level===next&&!targetId)return scenarioPromise;
   const requestId=++scenarioSeq;
   const p=(window.CWData?.loadScenario?window.CWData.loadScenario(next):Promise.reject(Error("Scenario API unavailable"))).then(result=>{
