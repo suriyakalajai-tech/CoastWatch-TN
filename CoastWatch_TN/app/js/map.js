@@ -2,7 +2,7 @@
 const CWMap=(function(){
  let map=null,districtLayer=null,impactLayer=null,activeData=[],activeScenario="1.0m",allFeatures=[],impactVisible=true,geoLayer=null;
  const GEOJSON_URL="https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/IND/ADM2/geoBoundaries-IND-ADM2_simplified.geojson";
- const ALIASES={"kanniyakumari":"kanniyakumari","kanyakumari":"kanniyakumari","viluppuram":"viluppuram","villupuram":"viluppuram","tiruvallur":"tiruvallur","thiruvallur":"tiruvallur","the nilgiris":"nilgiris","nilgiris":"nilgiris","kancheepuram":"kancheepuram","kanchipuram":"kancheepuram","thoothukudi":"thoothukudi","tuticorin":"thoothukudi"};
+ const ALIASES={"kanniyakumari":"kanniyakumari","kanyakumari":"kanniyakumari","viluppuram":"viluppuram","villupuram":"viluppuram","tiruvallur":"tiruvallur","thiruvallur":"tiruvallur","the nilgiris":"nilgiris","thenilgiris":"nilgiris","nilgiris":"nilgiris","kancheepuram":"kancheepuram","kanchipuram":"kancheepuram","thoothukudi":"thoothukudi","tuticorin":"thoothukudi"};
  const norm=s=>{const n=String(s||"").toLowerCase().replace(/^district of /,"").replace(/[^a-z]/g,"");return ALIASES[n]||n};
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const byName=()=>new Map(activeData.map(d=>[norm(d.name),d]));
