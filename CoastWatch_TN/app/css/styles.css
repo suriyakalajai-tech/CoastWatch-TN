@@ -712,3 +712,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .geo-impact-table .coastal-cell{color:var(--accent);font-weight:700}
 .geo-impact-table .inland-cell{color:var(--text-muted)}
 @media(max-width:700px){.geo-table-head{align-items:flex-start;flex-direction:column}.geo-impact-table{padding:.75rem}.geo-table-head>span{white-space:normal}}
+
+
+/* Coastal inundation layer controls and bounded chart rendering */
+.geo-layer>span>i{display:inline-block;width:13px;height:13px;min-width:13px;border-radius:3px;flex:0 0 13px}
+.geo-depth-legend{display:grid;grid-template-columns:1fr 1fr;gap:.55rem .7rem}
+.geo-depth-legend span{display:flex;align-items:center;gap:.42rem;color:var(--text-muted);font-size:.7rem}
+.geo-depth-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;flex:0 0 12px}
+.geo-layer input[type=checkbox]{flex:0 0 16px;width:16px;height:16px}
+.cw-raster-layer{image-rendering:pixelated}
+.live-chart-box{height:280px;max-height:280px;min-width:0;position:relative;overflow:hidden}
+.live-chart-box .cw-chart-wrap{height:100%;min-height:0;overflow:hidden}
+.live-chart-box .cw-chart-wrap svg{width:100%;height:calc(100% - 28px);min-height:0;overflow:hidden;display:block}
+.cw-chart-wrap{width:100%;height:100%;min-height:0;overflow:hidden}
+.cw-chart-wrap svg{width:100%;height:calc(100% - 26px);min-height:0;display:block;overflow:hidden}
+@media(max-width:760px){.geo-depth-legend{grid-template-columns:1fr 1fr}.geo-panel-foot{line-height:1.5}}
