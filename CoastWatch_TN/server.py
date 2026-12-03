@@ -182,16 +182,28 @@ def _grid_geography(features,width=180,height=108):
                 if bx0<=lon<=bx1 and by0<=lat<=by1 and _feature_contains(f,lon,lat):
                     owner[y][x]=did; land[y][x]=True; break
     east_edge=[max((x for x in range(width) if land[y][x]),default=-1) for y in range(height)]
+    west_edge=[min((x for x in range(width) if land[y][x]),default=width) for y in range(height)]
     south_edge=[max((y for y in range(height) if land[y][x]),default=-1) for x in range(width)]
     sea=[[False]*width for _ in range(height)]
+    # The eastern and southern edges face the Bay of Bengal and Indian Ocean.
+    # Add the Arabian Sea only beside the far-southern Kanyakumari coast; the
+    # remaining western/northern exterior is a state boundary, not ocean.
+    arabian_coast_start=int(height*0.86)
     for y in range(height):
         for x in range(width):
-            if not land[y][x] and ((east_edge[y]>=0 and x>east_edge[y]) or (south_edge[x]>=0 and y>south_edge[x])):
+            east_ocean=east_edge[y]>=0 and x>east_edge[y]
+            south_ocean=south_edge[x]>=0 and y>south_edge[x]
+            west_ocean=y>=arabian_coast_start and x<west_edge[y]
+            if not land[y][x] and (east_ocean or south_ocean or west_ocean):
                 sea[y][x]=True
     return {"min_lon":minlon,"max_lon":maxlon,"min_lat":minlat,"max_lat":maxlat,"dx":dx,"dy":dy,"owner":owner,"land":land,"sea":sea}
 
 _GEO_GRID_CACHE={}
 _TERRAIN_GRID_CACHE={}
+# Scenario rasters are deterministic for a given water level. Reuse the full
+# payload during slider interaction instead of repeating flood-fill + SQL writes.
+_IMPACT_RESULT_CACHE={}
+_IMPACT_RESULT_CACHE_LOCK=threading.Lock()
 def _cached_grid_geography(features,width,height):
     key=(width,height)
     if key not in _GEO_GRID_CACHE:
@@ -297,6 +309,11 @@ def seed_geospatial_database():
 
 def database_impact(level):
     """Flood-fill the boundary-aligned illustrative raster and aggregate by actual district polygons."""
+    cache_key=round(float(level),2)
+    with _IMPACT_RESULT_CACHE_LOCK:
+        cached=_IMPACT_RESULT_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
     from collections import deque
     width,height=180,108
     with geo_db() as conn:
@@ -346,7 +363,7 @@ def database_impact(level):
         coast=[r for r in results if r["coastal"]]
         impacted=[r for r in results if r["affected_km2"]>0]
         wet_cells=[[x,y] for y in range(height) for x in range(width) if wet[y][x] and not sea[y][x]]
-        return {"run_id":run_id,"data":results,"scenario_level_m":level,"connected_land_cells":len(wet_cells),
+        payload={"run_id":run_id,"data":results,"scenario_level_m":level,"connected_land_cells":len(wet_cells),
             "grid":{"width":width,"height":height,"bounds":{"min_lon":geo["min_lon"],"max_lon":geo["max_lon"],"min_lat":geo["min_lat"],"max_lat":geo["max_lat"]}},
             "wet_cells":wet_cells,
             "land_mask":["".join("1" if v else "0" for v in row) for row in geo["land"]],
@@ -358,6 +375,11 @@ def database_impact(level):
                 "exposed_population":sum(r["exposed_population"] for r in results),
                 "facilities_at_risk":sum(r["facilities_at_risk"] for r in results),
                 "highest_impact":max(results,key=lambda r:r["affected_km2"])["name"] if impacted else None}}
+        with _IMPACT_RESULT_CACHE_LOCK:
+            _IMPACT_RESULT_CACHE[cache_key]=payload
+            while len(_IMPACT_RESULT_CACHE)>20:
+                _IMPACT_RESULT_CACHE.pop(next(iter(_IMPACT_RESULT_CACHE)))
+        return payload
 
 
 def now_iso():
