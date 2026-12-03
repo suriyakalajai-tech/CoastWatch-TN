@@ -1,7 +1,7 @@
 /* Theme + Auth helpers */
 (function () {
   const THEME_KEY = "cw_theme";
-  const escapeHtml = value => String(value ?? "").replace(/[&<>"\']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[ch]));
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
