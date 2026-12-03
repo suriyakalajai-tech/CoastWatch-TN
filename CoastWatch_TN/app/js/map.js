@@ -70,13 +70,16 @@ const CWMap=(()=>{
    return map;
   });
  }
- function showScenario(value){
+ function showScenario(value,targetId){
   const next=Math.max(.5,Math.min(2,Number(value)||1));activeLevel=next;
-  if(scenarioPromise&&scenarioPromise.level===next)return scenarioPromise;
+  if(scenarioPromise&&scenarioPromise.level===next&&!targetId)return scenarioPromise;
   const requestId=++scenarioSeq;
   const p=(window.CWData?.loadScenario?window.CWData.loadScenario(next):Promise.reject(Error("Scenario API unavailable"))).then(result=>{
    if(!result?.grid||!result?.terrain_grid||!result?.land_mask)throw Error("Scenario response is missing raster terrain layers");
-   if(requestId===scenarioSeq){lastScenario=result;lastRows=Array.isArray(result.data)?result.data:[];states.forEach(s=>{if(s.ready)render(s,result);});}
+   if(requestId===scenarioSeq){
+    lastScenario=result;lastRows=Array.isArray(result.data)?result.data:[];
+    states.forEach((s,id)=>{if(s.ready&&(!targetId||id===targetId))render(s,result);});
+   }
    return result;
   }).finally(()=>{if(scenarioPromise===p)scenarioPromise=null;});
   p.level=next;scenarioPromise=p;return p;
