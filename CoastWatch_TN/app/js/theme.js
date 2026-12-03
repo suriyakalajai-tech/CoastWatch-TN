@@ -5,20 +5,87 @@
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem(THEME_KEY, theme);
+    document.documentElement.style.colorScheme = theme;
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
     const btn = document.getElementById("themeToggle");
-    if (btn) btn.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+    if (btn) {
+      btn.textContent = theme === "dark" ? "☀ Light" : "◐ Dark";
+      btn.setAttribute("aria-label", theme === "dark" ? "Switch to light theme" : "Switch to dark theme");
+      btn.setAttribute("aria-pressed", String(theme === "dark"));
+    }
   }
 
   function initTheme() {
     let saved = "light";
-    try { saved = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"; } catch (e) {}
+    try {
+      const stored = localStorage.getItem(THEME_KEY);
+      saved = stored === "dark" || stored === "light" ? stored : "light";
+    } catch (e) {}
     applyTheme(saved);
   }
 
   function toggleTheme() {
     const current = document.documentElement.getAttribute("data-theme") || "light";
     applyTheme(current === "dark" ? "light" : "dark");
+  }
+
+  // Accessible collapsible workspace navigation; desktop preference persists locally.
+  function initSidebar() {
+    const nav = document.querySelector(".main-nav");
+    const header = document.querySelector(".header-main");
+    if (!nav || !header || document.getElementById("cwSidebarToggle")) return;
+    const shortLabels = ["HM", "SC", "MAP", "SEA", "AHP", "TOP", "CMP", "RPT"];
+    [...nav.querySelectorAll("a")].forEach((a, i) => {
+      a.dataset.label = a.textContent.trim();
+      a.dataset.short = shortLabels[i] || a.textContent.trim().slice(0, 2).toUpperCase();
+      a.title = a.dataset.label;
+    });
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.id = "cwSidebarToggle";
+    toggle.className = "cw-sidebar-toggle";
+    toggle.innerHTML = '<span aria-hidden="true">☰</span><span class="cw-toggle-label">Collapse navigation</span>';
+    toggle.setAttribute("aria-controls", "cwMainNav");
+    nav.id = "cwMainNav";
+    header.insertBefore(toggle, header.firstChild);
+    const overlay = document.createElement("button");
+    overlay.type = "button";
+    overlay.className = "cw-sidebar-overlay";
+    overlay.setAttribute("aria-label", "Close navigation");
+    document.body.appendChild(overlay);
+    let collapsed = false;
+    try { collapsed = localStorage.getItem("cw_sidebar_collapsed") === "true"; } catch (e) {}
+    const mobile = () => window.matchMedia("(max-width: 820px)").matches;
+    function render() {
+      document.documentElement.classList.toggle("cw-sidebar-collapsed", collapsed && !mobile());
+      document.documentElement.classList.remove("cw-sidebar-open");
+      toggle.setAttribute("aria-expanded", String(mobile() ? false : !collapsed));
+      toggle.querySelector(".cw-toggle-label").textContent = mobile() ? "Open navigation" : (collapsed ? "Expand navigation" : "Collapse navigation");
+      toggle.title = toggle.querySelector(".cw-toggle-label").textContent;
+    }
+    toggle.addEventListener("click", () => {
+      if (mobile()) {
+        document.documentElement.classList.toggle("cw-sidebar-open");
+        toggle.setAttribute("aria-expanded", String(document.documentElement.classList.contains("cw-sidebar-open")));
+      } else {
+        collapsed = !collapsed;
+        try { localStorage.setItem("cw_sidebar_collapsed", String(collapsed)); } catch (e) {}
+        render();
+      }
+    });
+    overlay.addEventListener("click", () => {
+      document.documentElement.classList.remove("cw-sidebar-open");
+      toggle.setAttribute("aria-expanded", "false");
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.documentElement.classList.contains("cw-sidebar-open")) {
+        document.documentElement.classList.remove("cw-sidebar-open");
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
+      }
+    });
+    window.addEventListener("resize", render, { passive: true });
+    render();
   }
 
   // Auth state
@@ -64,12 +131,14 @@
     toggleTheme,
     refreshAuth,
     logout,
-    highlightNav
+    highlightNav,
+    initSidebar
   };
 
   document.addEventListener("DOMContentLoaded", () => {
     initTheme();
     highlightNav();
+    initSidebar();
     refreshAuth();
     const btn = document.getElementById("themeToggle");
     if (btn) btn.addEventListener("click", toggleTheme);
