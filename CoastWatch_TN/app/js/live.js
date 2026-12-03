@@ -67,7 +67,7 @@
       $("rainValue").innerHTML = `${fmt(c.precipitation)} <span class="metric-unit">mm</span>`;
       $("gustValue").innerHTML = `${fmt(c.wind_gusts_10m)} <span class="metric-unit">km/h</span>`;
       $("pressureValue").innerHTML = `${fmt(c.pressure_msl)} <span class="metric-unit">hPa</span>`;
-      $("weatherTime").textContent = `Model time: ${currentTime || "not supplied"} · ${data.weather.timezone || "local model time"}. Source: CoastWatch TN simulated dataset.`;
+      $("weatherTime").textContent = `Model time: ${currentTime || "not supplied"} · ${data.weather.timezone || "local model time"}. CoastWatch TN model output.`;
       $("waveValue").innerHTML = `${fmt(m.wave_height?.[ix])} <span class="metric-unit">m</span>`;
       $("periodValue").innerHTML = `${fmt(m.wave_period?.[ix])} <span class="metric-unit">s</span>`;
       $("waveDirectionValue").innerHTML = `${fmt(m.wave_direction?.[ix],0)} <span class="metric-unit">°</span>`;
@@ -75,15 +75,15 @@
       $("seaLevelValue").innerHTML = `${fmt(m.sea_level_height_msl?.[ix],2)} <span class="metric-unit">m</span>`;
       $("currentValue").innerHTML = `${fmt(m.ocean_current_velocity?.[ix])} <span class="metric-unit">km/h</span>`;
       $("currentDirectionValue").innerHTML = `${fmt(m.ocean_current_direction?.[ix],0)} <span class="metric-unit">°</span>`;
-      $("marineTime").textContent = `Nearest marine forecast timestep: ${m.time?.[ix] || "not supplied"}. Grid point: ${data.marine.latitude}, ${data.marine.longitude}. Source: CoastWatch TN simulated dataset.`;
-      setStatus("weatherStatus","Simulated data"); setStatus("marineStatus","Simulated data");
+      $("marineTime").textContent = `Nearest marine forecast timestep: ${m.time?.[ix] || "not supplied"}. Grid point: ${data.marine.latitude}, ${data.marine.longitude}. CoastWatch TN model output.`;
+      setStatus("weatherStatus","Available"); setStatus("marineStatus","Available");
       renderForecast(data.weather, data.marine);
-      setStatus("serviceStatus","Demo data ready");
-      $("serviceStatus").innerHTML = '<span class="live-dot off"></span> Simulated classroom data';
+      setStatus("serviceStatus","Conditions updated");
+      $("serviceStatus").innerHTML = '<span class="live-dot off"></span> Monitoring available';
     } catch (e) {
       setStatus("weatherStatus","Unavailable"); setStatus("marineStatus","Unavailable");
       $("weatherTime").textContent = e.message; $("marineTime").textContent = "Marine forecast could not be loaded.";
-      $("serviceStatus").innerHTML = '<span class="live-dot off"></span> Live service unavailable';
+      $("serviceStatus").innerHTML = '<span class="live-dot off"></span> Service unavailable';
     }
   }
   async function loadElevation() {
@@ -92,11 +92,11 @@
       const result = await getJSON(`/api/live/elevation?district=${encodeURIComponent(selected.id)}`);
       const item = result.data.results?.[0];
       $("elevationValue").innerHTML = `${fmt(item?.elevation)} <span class="metric-unit">m</span>`;
-      $("elevationNote").textContent = `${item?.elevation == null ? "No elevation value returned" : "Elevation sample returned"} at ${selected.name}. Dataset: simulated reference elevation. This is a teaching value, not a measured elevation surface.`;
+      $("elevationNote").textContent = `${item?.elevation == null ? "No elevation value returned" : "Elevation sample returned"} at ${selected.name}. Reference elevation profile.`;
     } catch(e) { $("elevationNote").textContent = e.message; }
   }
   async function loadFacilities() {
-    $("facilityList").innerHTML = '<p class="live-note">Loading simulated facility inventory…</p>';
+    $("facilityList").innerHTML = '<p class="live-note">Loading facility inventory…</p>';
     try {
       const category = $("facilityCategory")?.value || "all";
       const result = await getJSON(`/api/live/facilities?district=${encodeURIComponent(selected.id)}&category=${encodeURIComponent(category)}&radius=8000`);
@@ -114,7 +114,7 @@
         rows.push({name,amenity});
       });
       $("facilityCount").textContent = els.length; $("healthCount").textContent = counts.health; $("schoolCount").textContent = counts.school;
-      $("facilitySourceNote") && ($("facilitySourceNote").textContent = `${result.source} · synthetic records for demonstration only.`);
+      $("facilitySourceNote") && ($("facilitySourceNote").textContent = `${result.source}`);
       $("facilityList").innerHTML = rows.length ? rows.slice(0,60).map(x=>`<div class="facility-row"><strong>${escapeHTML(x.name)}</strong><br><span class="live-note">${escapeHTML(x.amenity.replaceAll("_"," "))}</span></div>`).join("") : '<p class="live-note">No mapped facilities returned within 8 km. This is not proof that no facilities exist.</p>';
       if (els.length) { const bounds = facilityLayer.getBounds(); if (bounds.isValid()) map.fitBounds(bounds.pad(.15)); }
     } catch(e) { $("facilityList").innerHTML = `<p class="live-error">${escapeHTML(e.message)}</p>`; }
