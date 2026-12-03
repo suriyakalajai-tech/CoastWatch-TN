@@ -1,6 +1,6 @@
 /* CoastWatch TN — offline 38-district geographic map with interactive local overlays */
 const CWMap=(()=>{
- let level=1,selected=null,features=[],view=null,svgEl=null,readyPromise=null,geoBounds=null;
+ let level=1,selected=null,features=[],view=null,svgEl=null,readyPromise=null,geoBounds=null,wetCellSet=new Set();
  const layers={inundation:true,depth:true,elevation:false,infrastructure:true,coastline:true};
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"").replace(/^the/,"");
@@ -44,9 +44,9 @@ const CWMap=(()=>{
  function floodOverlay(f){
   if(!layers.inundation&&!layers.depth)return"";
   if(!f.d.coastal)return"";
-  const sim=CWData.simulate(level),wet=sim.wet,terrain=CWData.terrain,range=gridRange(f),parts=[];
+  const terrain=CWData.terrain,range=gridRange(f),parts=[];
   for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
-   if(!wet[gy]?.[gx])continue;
+   if(!wetCellSet.has(gy*CWData.W+gx))continue;
    const lon=geoBounds.minLon+(gx+.5)*range.dx,lat=geoBounds.maxLat-(gy+.5)*range.dy;
    if(!cellInDistrict(f,lon,lat))continue;
    const rect=cellRect(gx,gy,range),dep=Math.max(0,level-Number(terrain[gy][gx]||0));
@@ -100,12 +100,22 @@ const CWMap=(()=>{
   svgEl.addEventListener("wheel",e=>{e.preventDefault();const r=svgEl.getBoundingClientRect(),factor=e.deltaY<0?.86:1.16,px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;const nx=view[0]+view[2]*px,ny=view[1]+view[3]*py;view=[nx-(nx-view[0])*factor,ny-(ny-view[1])*factor,view[2]*factor,view[3]*factor];applyView();},{passive:false});
   el.dataset.mapReady="true";
  }
- function init(id){if(!readyPromise)readyPromise=Promise.all([CWData.ready,loadGeometry()]);return readyPromise.then(()=>{render(id);return true;});}
+ function init(id){
+  if(!readyPromise)readyPromise=Promise.all([CWData.ready,loadGeometry()]).then(()=>CWData.loadScenario(level)).then(result=>{
+   wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));return true;
+  });
+  return readyPromise.then(()=>{render(id);return true;});
+ }
  function refresh(){document.querySelectorAll("#fullMap").forEach(el=>{if(el.dataset.mapReady==="true")render(el.id);});}
- function showScenario(v){level=Math.max(.5,Math.min(2,Number(v)||1));return Promise.resolve(CWData.simulate(level)).then(()=>{refresh();return CWData.loadScenario(level).catch(()=>null);});}
+ function showScenario(v){
+  level=Math.max(.5,Math.min(2,Number(v)||1));
+  return CWData.loadScenario(level).then(result=>{
+   wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));refresh();return result;
+  });
+ }
  function toggleLayer(k,v){if(k in layers){layers[k]=!!v;refresh();}}
  function selectDistrict(id,zoom=true){if(!features.some(f=>f.id===id))return;selected=id;if(zoom)fitDistrict(id);refresh();const d=CWData.districts.find(x=>x.id===id);document.dispatchEvent(new CustomEvent("cw:district",{detail:{id,district:d}}));}
  function zoomBy(d){if(!view)return;const factor=d>0?.84:1.19,cx=view[0]+view[2]/2,cy=view[1]+view[3]/2;view=[cx-view[2]*factor/2,cy-view[3]*factor/2,view[2]*factor,view[3]*factor];applyView();}
  function resetZoom(){fitState();}
- return{init,showScenario,toggleLayer,selectDistrict,zoomBy,resetZoom,getRows:()=>CWData.rows(level),get layers(){return{...layers};},get level(){return level;},districtCount:()=>features.length};
+ return{init,showScenario,toggleLayer,selectDistrict,zoomBy,resetZoom,getRows:()=>CWData.lastDatabaseScenario?.data||CWData.rows(level),get layers(){return{...layers};},get level(){return level;},districtCount:()=>features.length};
 })();
