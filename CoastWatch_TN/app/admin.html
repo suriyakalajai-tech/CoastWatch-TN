@@ -59,12 +59,13 @@
 
   <script src="/js/theme.js"></script>
   <script>
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"\']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[ch]));
     async function loadAdmin() {
       const res = await fetch("/api/admin/overview");
       const data = await res.json();
       const box = document.getElementById("adminContent");
       if (data.error) {
-        box.innerHTML = `<div class="card"><div class="alert alert-warning">${data.error}. <a href="/login.html">Login</a> as admin.</div></div>`;
+        box.innerHTML = `<div class="card"><div class="alert alert-warning">${escapeHtml(data.error)}. <a href="/login.html">Login</a> as admin.</div></div>`;
         return;
       }
       box.innerHTML = `
@@ -80,10 +81,10 @@
               <thead><tr><th>User</th><th>Action</th><th>Detail</th><th>Time</th></tr></thead>
               <tbody>
                 ${data.activity.map(a => `<tr>
-                  <td>${a.username || "–"}</td>
-                  <td>${a.action}</td>
-                  <td>${a.detail || ""}</td>
-                  <td>${a.created_at}</td>
+                  <td>${escapeHtml(a.username || "–")}</td>
+                  <td>${escapeHtml(a.action)}</td>
+                  <td>${escapeHtml(a.detail || "")}</td>
+                  <td>${escapeHtml(a.created_at)}</td>
                 </tr>`).join("")}
               </tbody>
             </table>
