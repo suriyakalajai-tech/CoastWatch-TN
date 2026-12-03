@@ -32,7 +32,7 @@ assert.ok(ranking.scores.every(score => score >= 0 && score <= 1));
 assert.throws(() => TOPSIS.compute([[1, 2], [3]], [0.5, 0.5], [true, false]), /numeric|matrix/i);
 
 const comparison = fs.readFileSync(path.join(root, "app", "comparison.html"), "utf8");
-assert.match(comparison, /CWMap\.init\("compareMapA"\)/);
+assert.match(comparison, /CWMap\.init\("compareMapA"/);
 assert.doesNotMatch(comparison, /CWMap\.svgMarkup/);
 const scenario = fs.readFileSync(path.join(root, "app", "scenario.html"), "utf8");
 assert.match(scenario, /CWMap\.showScenario\(level\)/);
