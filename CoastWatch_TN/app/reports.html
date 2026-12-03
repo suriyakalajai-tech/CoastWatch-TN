@@ -5,172 +5,142 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Reports | CoastWatch TN</title>
   <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .report-toolbar{display:flex;gap:.8rem;align-items:end;flex-wrap:wrap}
+    .report-toolbar .form-group{margin:0;min-width:190px}
+    .report-sheet{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:clamp(1rem,2.5vw,2.2rem);box-shadow:var(--shadow)}
+    .report-cover{padding:1.5rem 0 1.25rem;border-bottom:2px solid var(--accent);margin-bottom:1.4rem}
+    .report-kicker{font-size:.7rem;font-weight:800;letter-spacing:.14em;color:var(--accent);text-transform:uppercase}
+    .report-cover h1{font-size:clamp(1.5rem,3vw,2.2rem);line-height:1.2;margin:.6rem 0;color:var(--text)}
+    .report-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;margin-top:1.2rem}
+    .report-meta div{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:.7rem}
+    .report-meta small{display:block;color:var(--text-muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.06em}
+    .report-meta strong{display:block;margin-top:.2rem;font-size:.9rem}
+    .report-section{margin:1.5rem 0}
+    .report-section h2{font-size:1.05rem;padding-bottom:.5rem;border-bottom:1px solid var(--border);margin-bottom:.75rem}
+    .report-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+    .report-kpis article{padding:.8rem;background:var(--bg);border:1px solid var(--border);border-radius:9px}
+    .report-kpis small{display:block;color:var(--text-muted);font-size:.7rem}
+    .report-kpis strong{display:block;font-size:1.25rem;color:var(--accent);font-variant-numeric:tabular-nums}
+    .report-table-wrap{overflow-x:auto}
+    .report-sheet table{min-width:680px}
+    .report-sheet th,.report-sheet td{padding:.55rem .6rem}
+    .report-note{padding:.8rem 1rem;background:var(--accent-light);border-radius:8px;color:var(--text-muted);font-size:.82rem;line-height:1.6}
+    .report-foot{border-top:1px solid var(--border);padding-top:.8rem;margin-top:1.5rem;color:var(--text-muted);font-size:.74rem}
+    @media(max-width:650px){.report-meta,.report-kpis{grid-template-columns:1fr}.report-toolbar .form-group{width:100%}}
+  </style>
 </head>
 <body>
   <header class="site-header">
-    <div class="header-top">
-      <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
-      <span>Coastal Inundation Decision Support</span>
-    </div>
+    <div class="header-top"><span class="brand-sub">Saveetha School of Engineering · BTA0117</span><span>Coastal Inundation Decision Support</span></div>
     <div class="header-main">
-      <div class="brand">
-        <div class="brand-logo">CW</div>
-        <div class="brand-text">
-          <h1>CoastWatch TN</h1>
-          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
-        <div id="authArea"></div>
-      </div>
+      <div class="brand"><div class="brand-logo">CW</div><div class="brand-text"><h1>CoastWatch TN</h1><p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p></div></div>
+      <div class="header-actions"><button class="theme-btn" id="themeToggle">◐ Dark</button><div id="authArea"></div></div>
     </div>
     <nav class="main-nav">
-      <a href="/index.html">Home</a>
-      
-      
-      <a href="/scenario.html">Scenario Modelling</a>
-      <a href="/map.html">Interactive Map</a><a href="/live.html">Coastal Conditions</a>
-      <a href="/ahp.html">Vulnerability (AHP)</a>
-      <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
-      <a href="/comparison.html">Comparison</a>
-      <a href="/reports.html" class="active">Reports</a>
+      <a href="/index.html">Home</a><a href="/scenario.html">Scenario Modelling</a><a href="/map.html">Interactive Map</a><a href="/live.html">Coastal Conditions</a><a href="/ahp.html">Vulnerability (AHP)</a><a href="/topsis.html">Risk Ranking (TOPSIS)</a><a href="/comparison.html">Comparison</a><a href="/reports.html" class="active">Reports</a>
     </nav>
   </header>
-
   <main class="page-wrap">
     <div class="page-header">
       <div class="breadcrumb"><a href="/index.html">Home</a> / Reports</div>
-      <h2>Reports & Export</h2>
-      <p class="lead">Generate a concise academic-style summary report of the current coastal analysis. Login required to save reports to your account.</p>
+      <h2>Reports & Data Exports</h2>
+      <p class="lead">Create a presentation-ready coastal scenario report or a structured district-level CSV using the same model outputs shown in CoastWatch TN.</p>
     </div>
-
-    <div class="card">
-      <h3>Generate Summary Report</h3>
-      <div class="form-group">
-        <label>Report Title</label>
-        <input type="text" id="repTitle" class="form-control" value="CoastWatch TN – Coastal Inundation Summary Report">
+    <section class="card report-toolbar">
+      <div class="form-group" style="flex:1"><label for="repTitle">Report title</label><input type="text" id="repTitle" class="form-control" value="CoastWatch TN — Coastal Inundation Assessment"></div>
+      <div class="form-group"><label for="reportScenario">District table scenario</label><select id="reportScenario" class="form-control"><option value="0.5">+0.5 m</option><option value="1" selected>+1.0 m</option><option value="1.5">+1.5 m</option><option value="2">+2.0 m</option></select></div>
+      <button class="btn" id="btnGen">Generate report</button>
+      <button class="btn btn-outline" id="btnCsv">Export district CSV</button>
+      <button class="btn btn-outline" id="btnPrint" disabled>Print / Save PDF</button>
+    </section>
+    <section class="card">
+      <h3>Report contents</h3>
+      <div class="grid-2">
+        <div>
+          <label><input type="checkbox" id="secIntro" checked> Introduction and objectives</label><br>
+          <label><input type="checkbox" id="secScen" checked> Scenario overview and summary metrics</label><br>
+          <label><input type="checkbox" id="secDistrict" checked> District-wise results (all 38 districts)</label>
+        </div>
+        <div>
+          <label><input type="checkbox" id="secMethod" checked> Methodology and calculation notes</label><br>
+          <label><input type="checkbox" id="secLimit" checked> Limitations and interpretation</label>
+        </div>
       </div>
-      <div class="form-group">
-        <label>Include Sections</label>
-        <label style="font-weight:400;"><input type="checkbox" id="secIntro" checked> Introduction & Objectives</label><br>
-        <label style="font-weight:400;"><input type="checkbox" id="secScen" checked> Scenario Impact Summary</label><br>
-        <label style="font-weight:400;"><input type="checkbox" id="secMethod" checked> Methodology Notes</label><br>
-        <label style="font-weight:400;"><input type="checkbox" id="secLimit" checked> Limitations & Disclaimer</label>
-      </div>
-      <a class="btn btn-outline" href="/scenario.html">Open scenario results</a><button class="btn" id="btnGen">Generate Report</button>
-      <button class="btn btn-outline" id="btnPrint">Print / Save as PDF</button>
-    </div>
-
-    <div class="card" id="reportPreview" style="display:none;">
-      <h3>Report Preview</h3>
-      <div id="reportContent" style="white-space:pre-wrap; font-size:0.92rem; line-height:1.6; color:var(--text);"></div>
-      <div class="mt-2">
-        <button class="btn btn-success" id="btnSaveRep">Save to My Account</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h3>My Saved Reports</h3>
-      <div id="savedList" class="text-muted">Login to view saved reports.</div>
-    </div>
+      <p class="text-muted" style="font-size:.8rem;margin-top:.8rem">PDF output uses your browser's Print → Save as PDF option. CSV contains one row per district with scenario level and units included in the column headings.</p>
+    </section>
+    <section class="card" id="reportPreview" hidden>
+      <div class="flex-between report-toolbar" style="margin-bottom:1rem"><h3 style="margin:0">Report preview</h3><span class="live-status" id="reportStatus">Ready</span></div>
+      <article class="report-sheet" id="reportContent"></article>
+      <div class="mt-2"><button class="btn btn-success" id="btnSaveRep">Save report to account</button></div>
+    </section>
+    <section class="card"><h3>My Saved Reports</h3><div id="savedList" class="text-muted">Login to view saved reports.</div></section>
   </main>
-
-  <footer class="site-footer">
-    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
-  </footer>
-
+  <footer class="site-footer"><div>CoastWatch TN · Coastal Inundation Decision Support</div></footer>
   <script src="/js/simulation-data.js"></script><script src="/js/theme.js"></script>
   <script>
-    async function buildReport() {
-      let t = "";
-      t += document.getElementById("repTitle").value + "\n";
-      t += "=".repeat(60) + "\n\n";
-      t += "Institution: Saveetha School of Engineering, SIMATS, Chennai\n";
-      t += "Course: BTA0117 – Biology and Environmental Science for Engineers\n";
-      t += "Student: J Raksakanth (1911260099)\n";
-      t += "Guide: Dr. Kalanidhi K\n";
-      t += "Generated: " + new Date().toLocaleString() + "\n\n";
-
-      if (document.getElementById("secIntro").checked) {
-        t += "1. INTRODUCTION & OBJECTIVES\n" + "-".repeat(40) + "\n";
-        t += "This system demonstrates connected coastal inundation scenarios and multi-criteria analysis for Tamil Nadu.\n";
-        t += "It supports educational exploration of scenario modelling, vulnerability weighting and risk prioritisation.\n\n";
-      }
-      if (document.getElementById("secScen").checked) {
-        t += "2. SCENARIO IMPACT SUMMARY\n" + "-".repeat(40) + "\n";
-        t += "Backend-calculated local scenario results (illustrative demonstration data):\n";
-        for (const level of [0.5,1.0,1.5,2.0]) {
-          const result=await CWData.loadScenario(level),summary=result.summary||{};
-          t += "  +"+level.toFixed(1)+" m: "+Number(summary.affected_area_km2||0).toFixed(2)+" km²; "+Number(summary.exposed_population||0).toLocaleString()+" estimated people; "+Number(summary.facilities_at_risk||0)+" illustrative facilities.\n";
-        }
-        const baseline=await CWData.loadScenario(1.0);
-        t += "\nDistrict results at +1.0 m (coastal districts):\n";
-        (baseline.data||[]).filter(d=>d.coastal).sort((a,b)=>b.affected_km2-a.affected_km2).forEach(d=>{
-          t += "  "+d.name+": "+Number(d.affected_km2||0).toFixed(2)+" km²; "+Number(d.exposed_population||0).toLocaleString()+" people; "+Number(d.facilities_at_risk||0)+" facilities.\n";
-        });
-        t += "\n";
-      }
-      if (document.getElementById("secMethod").checked) {
-        t += "3. METHODOLOGY NOTES\n" + "-".repeat(40) + "\n";
-        t += "Module 1 – Scenario Modelling: connected four-neighbour flood-fill over a coarse illustrative coastal terrain grid.\n";
-        t += "Module 2 – AHP: pairwise comparison, geometric-mean weights and Consistency Ratio.\n";
-        t += "Module 3 – TOPSIS: weighted normalisation, ideal solutions and relative closeness ranking.\n\n";
-      }
-      if (document.getElementById("secLimit").checked) {
-        t += "4. LIMITATIONS & DISCLAIMER\n" + "-".repeat(40) + "\n";
-        t += "Terrain is a synthetic coastal-gradient proxy, not a surveyed DEM. Population and facility inputs are illustrative.\n";
-        t += "The map is not a validated flood forecast and must not be used for emergency response, engineering or real-world planning.\n";
-        t += "AHP and TOPSIS outputs depend on the supplied demonstration indicators and user-selected weights.\n\n";
-      }
-      t += "— End of Report —\n";
-      return t;
+    const $=id=>document.getElementById(id), escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    let lastReportText="",lastReportTitle="",lastDistrictRows=[];
+    const levels=[0.5,1,1.5,2];
+    const fmt=(v,n=2)=>Number(v||0).toLocaleString(undefined,{minimumFractionDigits:n,maximumFractionDigits:n});
+    async function getScenario(level){const r=await CWData.loadScenario(level);return{level,rows:Array.isArray(r.data)?r.data:[],summary:r.summary||{}};}
+    function reportText(title,results,selected){
+      const s=results.find(x=>x.level===selected),lines=[title,"CoastWatch TN | Coastal Inundation Decision Support","Generated: "+new Date().toLocaleString(),"Scenario table: +"+selected.toFixed(1)+" m","","SCENARIO SUMMARY"];
+      results.forEach(x=>lines.push("+"+x.level.toFixed(1)+" m | "+fmt(x.summary.affected_area_km2)+" km² affected | "+Number(x.summary.exposed_population||0).toLocaleString()+" estimated people | "+Number(x.summary.facilities_at_risk||0).toLocaleString()+" illustrative facilities"));
+      lines.push("","DISTRICT RESULTS AT +"+selected.toFixed(1)+" m","District | Coastal status | Affected area (km²) | Population exposure (people) | Facilities at risk | Vulnerability (/100) | Mean elevation (m) | Risk class");
+      s.rows.forEach(d=>lines.push([d.name,d.coastal?"Coastal":"Non-coastal",fmt(d.affected_km2),Number(d.exposed_population||0),Number(d.facilities_at_risk||0),d.coastal?fmt(d.vulnerability_score,0):"—",fmt(d.mean_elevation_m),d.risk_class].join(" | ")));
+      lines.push("","METHODOLOGY","Scenario results are loaded from the CoastWatch TN scenario service. The local demonstration model uses connected four-neighbour inundation across a terrain grid. AHP uses pairwise comparisons and geometric-mean weighting; TOPSIS uses weighted normalisation and relative closeness ranking.","","LIMITATIONS","Terrain and associated exposure inputs are illustrative model data, not a surveyed digital elevation model, verified census exposure, or operational flood forecast. Outputs are intended for educational scenario exploration and must not be used for emergency response or engineering decisions.");
+      return lines.join("\n");
     }
-
-    async function generateReport() {
-      const button=document.getElementById("btnGen");
-      button.disabled=true;button.textContent="Generating…";
-      try {
+    function buildReportHTML(title,results,selected){
+      const s=results.find(x=>x.level===selected),summary=s.summary;
+      const sections=[];
+      if($("secIntro").checked)sections.push('<section class="report-section"><h2>1. Introduction & objectives</h2><p>This report summarises connected coastal inundation scenarios for Tamil Nadu and presents district-level indicators for educational exploration of sea-level-rise impacts, vulnerability and risk prioritisation.</p></section>');
+      if($("secScen").checked)sections.push('<section class="report-section"><h2>2. Scenario overview</h2><p>Four standard water-level increments are compared. Values below are the scenario service summary outputs.</p><div class="report-kpis">'+results.map(x=>'<article><small>Sea-level scenario</small><strong>+'+x.level.toFixed(1)+' m</strong><small>'+fmt(x.summary.affected_area_km2)+' km² affected</small><small>'+Number(x.summary.exposed_population||0).toLocaleString()+' people · '+Number(x.summary.facilities_at_risk||0).toLocaleString()+' facilities</small></article>').join("")+'</div><p class="report-note" style="margin-top:.8rem">Selected district table scenario: +'+selected.toFixed(1)+' m. Summary figures are reported exactly as returned by the scenario service.</p></section>');
+      if($("secDistrict").checked)sections.push('<section class="report-section"><h2>3. District-wise results at +'+selected.toFixed(1)+' m</h2><div class="report-table-wrap"><table><thead><tr><th>District</th><th>Coastal status</th><th>Affected area (km²)</th><th>Population exposure (people)</th><th>Facilities at risk</th><th>Vulnerability (/100)</th><th>Mean elevation (m)</th><th>Risk class</th></tr></thead><tbody>'+s.rows.map(d=>'<tr><td>'+escapeHTML(d.name)+'</td><td>'+ (d.coastal?"Coastal":"Non-coastal")+'</td><td>'+fmt(d.affected_km2)+'</td><td>'+Number(d.exposed_population||0).toLocaleString()+'</td><td>'+Number(d.facilities_at_risk||0).toLocaleString()+'</td><td>'+(d.coastal?fmt(d.vulnerability_score,0):"—")+'</td><td>'+fmt(d.mean_elevation_m)+'</td><td>'+escapeHTML(d.risk_class)+'</td></tr>').join("")+'</tbody></table></div></section>');
+      if($("secMethod").checked)sections.push('<section class="report-section"><h2>4. Methodology notes</h2><ul><li>Scenario modelling: connected four-neighbour flood-fill over the supplied terrain grid, with district-level impact indicators returned by the scenario service.</li><li>AHP: pairwise comparison, geometric-mean priority weights and consistency-ratio assessment.</li><li>TOPSIS: vector normalisation, application of criterion weights, ideal-solution distances and relative-closeness ranking.</li><li>Units: affected area in square kilometres (km²), population exposure in people, elevation in metres (m), and vulnerability on a 0–100 scale.</li></ul></section>');
+      if($("secLimit").checked)sections.push('<section class="report-section"><h2>5. Limitations & interpretation</h2><p class="report-note">The terrain surface and exposure inputs are illustrative local model data, not a surveyed DEM, verified census exposure, or operational flood forecast. Results are suitable for educational scenario exploration only and must not be used for emergency response, engineering design or real-world planning. AHP and TOPSIS rankings depend on the indicators and weights supplied.</p></section>');
+      return '<div class="report-cover"><div class="report-kicker">Coastal intelligence · Tamil Nadu</div><h1>'+escapeHTML(title)+'</h1><p>Scenario-based coastal inundation and district impact summary</p><div class="report-meta"><div><small>Prepared by</small><strong>CoastWatch TN</strong></div><div><small>Generated</small><strong>'+escapeHTML(new Date().toLocaleString())+'</strong></div><div><small>District coverage</small><strong>'+s.rows.length+' districts</strong></div></div></div>'+sections.join("")+'<div class="report-foot">CoastWatch TN · GIS-based coastal inundation modelling under sea-level rise · Demonstration model output</div>';
+    }
+    async function generate(){
+      const btn=$("btnGen");btn.disabled=true;btn.textContent="Preparing…";$("reportStatus").textContent="Loading scenario results";
+      try{
         await CWData.ready;
-        const content=await buildReport();
-        document.getElementById("reportContent").textContent=content;
-        document.getElementById("reportPreview").style.display="block";
-        window._lastReport=content;
-      } catch(err) {
-        alert("Unable to generate report: "+err.message);
-      } finally {
-        button.disabled=false;button.textContent="Generate Report";
-      }
+        const selected=Number($("reportScenario").value),results=[];
+        for(const level of levels)results.push(await getScenario(level));
+        const chosen=results.find(x=>x.level===selected);
+        if(!chosen||!chosen.rows.length)throw new Error("No district results were returned for the selected scenario.");
+        lastDistrictRows=chosen.rows;lastReportTitle=$("repTitle").value.trim()||"CoastWatch TN — Coastal Inundation Assessment";
+        $("reportContent").innerHTML=buildReportHTML(lastReportTitle,results,selected);
+        lastReportText=reportText(lastReportTitle,results,selected);
+        $("reportPreview").hidden=false;$("btnPrint").disabled=false;$("reportStatus").textContent="Report ready";
+      }catch(err){$("reportStatus").textContent="Could not generate";alert("Unable to generate report: "+err.message);}
+      finally{btn.disabled=false;btn.textContent="Generate report";}
     }
-    document.getElementById("btnGen").addEventListener("click",generateReport);
-    document.getElementById("btnPrint").addEventListener("click",async()=>{
-      if(!window._lastReport)await generateReport();
-      if(window._lastReport)window.print();
-    });
-    document.getElementById("btnSaveRep").addEventListener("click",async()=>{
-      if(!window._lastReport)return;
-      try {
-        const res=await fetch("/api/report",{method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({title:document.getElementById("repTitle").value,content:window._lastReport})});
-        const data=await res.json();
-        if(data.error)alert(data.error);else{alert("Report saved");loadSaved();}
-      } catch(err) { alert("Unable to save report: "+err.message); }
-    });
-
-    async function loadSaved() {
-      const el=document.getElementById("savedList");
-      try {
-        const res=await fetch("/api/reports"),data=await res.json();
-        if(data.error){el.textContent="Login to view saved reports.";return;}
-        if(!data.reports.length){el.textContent="No saved reports yet.";return;}
-        const list=document.createElement("ul");
-        data.reports.forEach(r=>{const li=document.createElement("li"),strong=document.createElement("strong");
-          strong.textContent=r.title;li.append(strong,document.createTextNode(" — "+r.created_at));list.appendChild(li);});
-        el.replaceChildren(list);
-      } catch(err) { el.textContent="Saved reports could not be loaded."; }
+    function exportCSV(){
+      if(!lastDistrictRows.length){alert("Generate the report first so the CSV uses the same selected scenario results.");return;}
+      const level=Number($("reportScenario").value),stamp=new Date().toISOString();
+      const cols=["district","coastal_status","scenario_level_m","affected_area_km2","population_exposure_people","facilities_at_risk_count","vulnerability_score_0_100","mean_elevation_m","risk_class","data_type","generated_at_utc"];
+      const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+      const lines=[cols.join(","),...lastDistrictRows.map(d=>[d.name,d.coastal?"Coastal":"Non-coastal",level,d.affected_km2,d.exposed_population,d.facilities_at_risk,d.coastal?d.vulnerability_score:"",d.mean_elevation_m,d.risk_class,d.data_type||"local simulation",stamp].map(quote).join(","))];
+      const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=url;a.download="coastwatch-"+level.toFixed(1).replace(".","-")+"m-district-results.csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
-
-    document.addEventListener("DOMContentLoaded", loadSaved);
+    $("btnGen").addEventListener("click",generate);
+    $("btnCsv").addEventListener("click",()=>{if(!lastDistrictRows.length||Number($("reportScenario").value)!==Number(lastDistrictRows[0]?.level||$("reportScenario").value)){generate().then(exportCSV);}else exportCSV();});
+    $("reportScenario").addEventListener("change",()=>{lastDistrictRows=[];$("btnPrint").disabled=true;});
+    $("btnPrint").addEventListener("click",()=>window.print());
+    $("btnSaveRep").addEventListener("click",async()=>{
+      if(!lastReportText)return;
+      try{const res=await fetch("/api/report",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:lastReportTitle,content:lastReportText})});const data=await res.json();if(data.error)alert(data.error);else{alert("Report saved.");loadSaved();}}
+      catch(err){alert("Unable to save report: "+err.message);}
+    });
+    async function loadSaved(){
+      const el=$("savedList");
+      try{const res=await fetch("/api/reports"),data=await res.json();if(data.error){el.textContent="Login to view saved reports.";return;}if(!data.reports.length){el.textContent="No saved reports yet.";return;}const ul=document.createElement("ul");data.reports.forEach(r=>{const li=document.createElement("li"),strong=document.createElement("strong");strong.textContent=r.title;li.append(strong,document.createTextNode(" — "+r.created_at));ul.appendChild(li);});el.replaceChildren(ul);}
+      catch(e){el.textContent="Saved reports could not be loaded.";}
+    }
+    document.addEventListener("DOMContentLoaded",()=>{loadSaved();});
   </script>
 </body>
 </html>
