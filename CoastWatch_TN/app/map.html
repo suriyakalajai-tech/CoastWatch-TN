@@ -50,7 +50,14 @@ document.addEventListener("DOMContentLoaded",async()=>{
   }
  }
  $("geoScenario").addEventListener("change",e=>refresh(e.target.value));
- $("geoSlider").addEventListener("input",e=>refresh(e.target.value));
+ let sliderTimer;
+ $("geoSlider").addEventListener("input",e=>{
+  const value=e.target.value;
+  $("geoSliderLabel").textContent="+"+Number(value).toFixed(1)+" m";
+  $("geoLevel").textContent="+"+Number(value).toFixed(1)+" m";
+  clearTimeout(sliderTimer);
+  sliderTimer=setTimeout(()=>refresh(value),180);
+ });
  document.querySelectorAll("[data-layer]").forEach(c=>c.addEventListener("change",()=>CWMap.toggleLayer(c.dataset.layer,c.checked)));
  $("geoReset").addEventListener("click",()=>{document.querySelectorAll("[data-layer]").forEach(c=>{c.checked=["inundation","depth","infrastructure","coastline"].includes(c.dataset.layer);CWMap.toggleLayer(c.dataset.layer,c.checked);});refresh(1);CWMap.resetZoom();});
  $("geoLocation").addEventListener("change",e=>select(e.target.value));
