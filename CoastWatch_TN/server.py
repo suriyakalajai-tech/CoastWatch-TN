@@ -844,9 +844,10 @@ def compute_topsis(matrix, weights, benefit):
 # ──────────────────────────── Main ────────────────────────────
 
 def main():
-    # Ensure DB exists
+    # Initialise both the application database and the self-contained geospatial database.
     with db() as conn:
         pass
+    print("  Local geospatial database:", seed_geospatial_database())
     print("=" * 60)
     print("  CoastWatch TN – Coastal Inundation Decision Support")
     print("  Saveetha School of Engineering | BTA0117")
