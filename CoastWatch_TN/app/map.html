@@ -29,14 +29,14 @@
 <label class="layer-row"><span>1.5 m scenario</span><input type="radio" name="scenario" value="1.5m"></label>
 <label class="layer-row"><span>2.0 m scenario</span><input type="radio" name="scenario" value="2.0m"></label>
 <div class="map-control-title">Map layers</div>
-<label class="layer-row"><span>District reference points</span><input type="checkbox" id="districtLayer" checked></label>
-<label class="layer-row"><span>Coastal impact indicators</span><input type="checkbox" id="impactLayer" checked></label>
+<label class="layer-row"><span>District boundaries</span><input type="checkbox" id="districtLayer" checked></label>
+<label class="layer-row"><span>Impact intensity</span><input type="checkbox" id="impactLayer" checked></label>
 <div class="map-control-title">Map navigation</div><button class="btn btn-outline btn-block" id="resetView">Reset map extent</button>
 <div class="map-kpi"><div><strong id="coastalCount">—</strong><span>Coastal districts</span></div><div><strong id="totalArea">—</strong><span>Modelled km²</span></div><div><strong id="activeScenario">1.0 m</strong><span>Active scenario</span></div></div>
 </aside>
 <section class="map-stage card"><div class="flex-between"><h3> Tamil Nadu coastal region</h3><span class="live-status">Model view</span></div><div class="map-container"><div id="fullMap" style="width:100%;height:100%"></div></div>
 <div class="map-key"><span class="key-item"><i class="key-dot" style="background:#238b9b"></i>Lower relative impact</span><span class="key-item"><i class="key-dot" style="background:#d7b64a"></i>Moderate</span><span class="key-item"><i class="key-dot" style="background:#e28b36"></i>Elevated</span><span class="key-item"><i class="key-dot" style="background:#c2413b"></i>Highest relative impact</span></div>
-<p class="text-muted" style="font-size:.78rem">Marker positions identify district reference locations. Marker colour represents relative modelled impact within the selected scenario; markers are not flood-boundary polygons.</p></section>
+<p class="text-muted" style="font-size:.78rem">District polygons show administrative boundaries. Fill colour represents relative modelled impact by district; it does not represent a surveyed flood perimeter. Boundary source: geoBoundaries India ADM2 (2021).</p></section>
 </div></main><footer class="site-footer">CoastWatch TN · Coastal Inundation Decision Support</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/js/theme.js"></script><script src="/js/map.js"></script>
 <script>
