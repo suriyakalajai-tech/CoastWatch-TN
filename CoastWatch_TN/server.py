@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS scenario_district_results (
 
 def seed_geospatial_database():
     """Create the bundled CoastWatch data store once; no remote database or data source."""
-    with db() as conn:
+    with geo_db() as conn:
         count=conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0]
         if count == 0:
             for d in DISTRICT_REGISTRY:
