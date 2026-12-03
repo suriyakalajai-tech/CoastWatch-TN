@@ -120,6 +120,12 @@ class APITests(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],38)
             self.assertGreaterEqual(conn.execute("SELECT COUNT(*) FROM scenario_runs").fetchone()[0],1)
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM scenario_district_results").fetchone()[0] % 38,0)
+    def test_inland_reference_districts_do_not_receive_coastal_inundation(self):
+        result=cw.database_impact(2.0)
+        rows={d["name"]:d for d in result["data"]}
+        for name in ("Coimbatore","Salem","The Nilgiris"):
+            self.assertEqual(rows[name]["affected_km2"],0.0,name+" should not be seeded from an inland border")
+
     def test_scenario_area_increases_with_water_level(self):
         a=self.get_json("/api/impact?scenario=0.5m")["summary"]["affected_area_km2"]
         b=self.get_json("/api/impact?scenario=1.0m")["summary"]["affected_area_km2"]
