@@ -1007,3 +1007,7 @@ body, .card, .layer-panel, .geo-panel, .geo-map-card, .geo-insight,
   .report-sheet th { background: #e7f0f3 !important; color: #203b4d !important; print-color-adjust: exact; }
   .report-section { page-break-inside: avoid; }
 }
+
+@media (min-width: 821px) {
+  .cw-sidebar-collapsed .main-nav a:before { content: attr(data-short); font-size: .72rem; font-weight: 800; letter-spacing: .02em; }
+}
