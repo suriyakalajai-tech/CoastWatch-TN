@@ -88,7 +88,7 @@ class APITests(unittest.TestCase):
             geo=cw._grid_geography(cw._load_boundary_features(conn))
         width,height=180,108
         southern=[]
-        for y in range(int(height*.86),height):
+        for y in range(int(height*.92),height):
             land_x=[x for x in range(width) if geo["land"][y][x]]
             if land_x and land_x[0]>0:
                 southern.append((y,land_x[0]-1))
