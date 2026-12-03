@@ -716,6 +716,8 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
                     scenario=f"{level:g}m (custom)"
                 except Exception: return self._json({"error":"Custom level must be above 0 and at most 10 metres"},400)
             elif scenario not in SCENARIO_LEVELS: return self._json({"error":"Unsupported scenario"},400)
+            else:
+                level=float(scenario.replace("m",""))
             try:
                 seed_geospatial_database()
                 scenario_result=database_impact(level)
