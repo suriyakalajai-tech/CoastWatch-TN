@@ -4,7 +4,7 @@ const CWMap=(()=>{
  const layers={inundation:true,depth:true,elevation:false,infrastructure:true,coastline:true};
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"").replace(/^the/,"");
- const aliases={"nilgiris":"thenilgiris","kanchipuram":"kancheepuram","tirupattur":"tirupathur","villupuram":"viluppuram","thiruvallur":"tiruvallur","thiruvarur":"tiruvarur","tiruvallur":"tiruvallur","kanyakumari":"kanniyakumari"};
+ const aliases={"nilgiris":"thenilgiris","kanchipuram":"kancheepuram","tirupattur":"tirupathur","villupuram":"viluppuram","thiruvallur":"tiruvallur","thiruvarur":"tiruvarur","tuticorin":"thoothukudi","tiruvallur":"tiruvallur","kanyakumari":"kanniyakumari"};
  const dataDistrict=name=>{let n=norm(name);n=aliases[n]||n;return CWData.districts.find(d=>norm(d.name)===n||d.id===n)||CWData.districts.find(d=>aliases[n]===d.id)||null;};
  const W=900,H=900,projection=([lon,lat])=>[120+(lon-76.05)*142,70+(13.65-lat)*142];
  const pointIn=(p,ring)=>{let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))inside=!inside;}return inside;};
