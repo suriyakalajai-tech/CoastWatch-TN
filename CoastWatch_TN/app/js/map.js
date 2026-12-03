@@ -38,6 +38,7 @@ const CWMap=(()=>{
   s.boundaries.eachLayer(layer=>layer.bringToFront?.());
   if(s.visibility.coast)s.rasters.coast?.bringToFront?.();
   if(s.visibility.facilities)s.facilities.eachLayer(layer=>layer.bringToFront?.());
+  s.selection.eachLayer(layer=>layer.bringToFront?.());
  }
  function render(s,result){
   const changed=s.renderedResult!==result;
@@ -61,7 +62,7 @@ const CWMap=(()=>{
   const map=L.map(id,{preferCanvas:true,zoomControl:true,minZoom:5,maxZoom:17,scrollWheelZoom:true});
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
   const boundaries=L.geoJSON(null,{style:()=>({color:"#5f7784",weight:1,opacity:.85,fillOpacity:0})}).addTo(map);
-  const facilities=L.layerGroup().addTo(map),s={id,map,boundaries,facilities,rasters:{},visibility:{inundation:true,depth:true,elevation:false,facilities:true,coast:true},ready:false,status:null};
+  const facilities=L.layerGroup().addTo(map),selection=L.layerGroup().addTo(map),s={id,map,boundaries,facilities,selection,rasters:{},visibility:{inundation:true,depth:true,elevation:false,facilities:true,coast:true,...(options.visibility||{})},ready:false,status:null};
   states.set(id,s);
   return Promise.all([loadGeo(),window.CWData?.ready||Promise.resolve()]).then(([geo])=>{
    boundaries.addData(geo);const b=boundaries.getBounds();if(b.isValid())map.fitBounds(b,{padding:[12,12],maxZoom:7});else map.fitBounds(DEFAULT_BOUNDS);
@@ -87,7 +88,7 @@ const CWMap=(()=>{
  function toggleLayer(name,enabled){states.forEach(s=>{if(!(name in s.visibility))return;s.visibility[name]=!!enabled;if(s.result)syncLayers(s);});}
  function zoomBy(direction){states.forEach(s=>s.map.setZoom(s.map.getZoom()+(direction>0?1:-1)));}
  function resetZoom(){states.forEach(s=>{const b=s.boundaries.getBounds();if(b.isValid())s.map.fitBounds(b,{padding:[12,12],maxZoom:7});else s.map.fitBounds(DEFAULT_BOUNDS);});}
- function selectDistrict(id){states.forEach(s=>{const loc=(window.CWData?.locations||[]).find(x=>x.id===id||x.district===id||x.district.toLowerCase()===String(id).toLowerCase());if(loc){s.map.setView([loc.lat,loc.lon],10);L.popup().setLatLng([loc.lat,loc.lon]).setContent("<b>"+esc(loc.name)+"</b><br>"+esc(loc.district)).openOn(s.map);}});}
+ function selectDistrict(id){states.forEach(s=>{const loc=(window.CWData?.locations||[]).find(x=>x.id===id||x.district===id||String(x.district||"").toLowerCase()===String(id).toLowerCase());if(loc){s.map.setView([loc.lat,loc.lon],10);s.selection.clearLayers();const marker=L.circleMarker([loc.lat,loc.lon],{radius:7,color:"#fff",weight:2,fillColor:"#0b7898",fillOpacity:1});marker.bindPopup("<b>"+esc(loc.name)+"</b><br>"+esc(loc.district)+"<br><small>Representative coastal reference point</small>");marker.addTo(s.selection).openPopup();}});}
  function getMap(id){return states.get(id)?.map||states.values().next().value?.map||null;}
  function getRows(){return lastRows;}
  return{init,showScenario,toggleLayer,zoomBy,resetZoom,selectDistrict,getMap,getRows,get level(){return activeLevel;},get layers(){return["inundation","depth","elevation","facilities","coast"];}};
