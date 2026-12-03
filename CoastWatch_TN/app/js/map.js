@@ -34,7 +34,7 @@ const CWMap=(()=>{
   el.querySelectorAll("[data-zoom]").forEach(b=>b.addEventListener("click",()=>{zoom=b.dataset.zoom==="in"?Math.min(1.8,zoom+.15):b.dataset.zoom==="out"?Math.max(.8,zoom-.15):1;svg.style.transform="scale("+zoom+")";}));instances.set(id,{el,render:()=>render(id),fitBounds:()=>{zoom=1;render(id);},setView:()=>{},getCenter:()=>[10.6,78.6],getZoom:()=>zoom});
  }
  function init(id){return CWData.ready.then(()=>{render(id);return instances.get(id);});}
- function showScenario(v){level=Math.max(.1,Math.min(10,parseFloat(String(v).replace(/[^0-9.]/g,""))||1));return CWData.ready.then(()=>{instances.forEach(x=>x.render());return CWData.simulate(level);});}
+ function showScenario(v){level=Math.max(.1,Math.min(10,parseFloat(String(v).replace(/[^0-9.]/g,""))||1));return CWData.ready.then(()=>{instances.forEach(x=>x.render());return CWData.loadScenario(level).catch(err=>{console.warn("Local scenario persistence unavailable",err);return null;}).then(()=>CWData.simulate(level));});}
  function toggleLayer(k,v){if(k in layers){layers[k]=!!v;instances.forEach(x=>x.render());}}
  function toggleDistricts(v){toggleLayer("coastline",v);}function toggleImpact(v){toggleLayer("inundation",v);}
  function selectDistrict(id){selected=id;instances.forEach(x=>x.render());}
