@@ -1,84 +1,73 @@
-/* CoastWatch TN — coastal impact map. Flood exposure is shown at coastal study locations, not as a synthetic statewide raster. */
+/* CoastWatch TN — connected-cell coastal inundation map. */
 const CWMap=(()=>{
- const instances=new Map(), DEFAULT_BOUNDS=[[7.9,76.2],[13.6,80.5]];
+ const states=new Map(),DEFAULT_BOUNDS=[[7.85,76.15],[13.65,80.55]];
  let activeLevel=1,lastScenario=null,lastRows=[],geoPromise=null,geojson=null,scenarioPromise=null;
- const norm=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"").replace(/^the/,"");
- const aliases={kanchipuram:"kancheepuram",tirupattur:"tirupathur",villupuram:"viluppuram",thiruvallur:"tiruvallur",tuticorin:"thoothukudi",nilgiris:"thenilgiris"};
- const key=s=>aliases[norm(s)]||norm(s);
- const escapeHtml=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- function loadGeoJSON(){
-  if(!geoPromise)geoPromise=fetch("/api/geospatial/boundaries",{headers:{Accept:"application/geo+json"}}).then(r=>{if(!r.ok)throw Error("District boundary service unavailable");return r.json();}).then(g=>{if(!g.features?.length)throw Error("No district boundaries returned");geojson=g;return g;});
-  return geoPromise;
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ function loadGeo(){if(!geoPromise)geoPromise=fetch("/api/geospatial/boundaries").then(r=>{if(!r.ok)throw Error("District boundaries unavailable");return r.json();}).then(g=>(geojson=g,g));return geoPromise;}
+ function makeCanvas(w,h,draw){const c=document.createElement("canvas");c.width=w*2;c.height=h*2;const ctx=c.getContext("2d");ctx.scale(2,2);ctx.imageSmoothingEnabled=false;draw(ctx);return c.toDataURL("image/png");}
+ function colorElevation(v){if(v<.75)return"#e6dca9";if(v<1.5)return"#c9d49b";if(v<3)return"#a5c48d";if(v<5)return"#7eaa7b";if(v<8)return"#668f72";return"#657d70";}
+ function depthColor(d){if(d<.25)return"#9be7f5";if(d<.6)return"#55c6e8";if(d<1.2)return"#168ed0";return"#07549e";}
+ function gridBounds(g){const b=g.bounds;return L.latLngBounds([[b.min_lat,b.min_lon],[b.max_lat,b.max_lon]]);}
+ function buildRaster(result){
+  const g=result.grid,w=g.width,h=g.height,land=result.land_mask||[],sea=result.sea_mask||[],elev=result.terrain_grid||[],wet=new Set((result.wet_cells||[]).map(p=>p[0]+","+p[1]));
+  const elevation=makeCanvas(w,h,ctx=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(land[y]?.[x]==="1"){ctx.fillStyle=colorElevation(Number(elev[y]?.[x]||0));ctx.fillRect(x,y,1.03,1.03);}});
+  const inundation=makeCanvas(w,h,ctx=>{for(const id of wet){const [x,y]=id.split(",").map(Number);if(land[y]?.[x]!=="1")continue;const d=Math.max(0,Number(result.scenario_level_m)-Number(elev[y]?.[x]||0));ctx.fillStyle=depthColor(d);ctx.fillRect(x,y,1.03,1.03);}});
+  const depth=makeCanvas(w,h,ctx=>{for(const id of wet){const [x,y]=id.split(",").map(Number);if(land[y]?.[x]!=="1")continue;const d=Math.max(0,Number(result.scenario_level_m)-Number(elev[y]?.[x]||0));ctx.fillStyle=depthColor(d);ctx.fillRect(x,y,1.03,1.03);}});
+  const coast=makeCanvas(w,h,ctx=>{ctx.strokeStyle="#f6e7bf";ctx.lineWidth=.75;ctx.beginPath();for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(land[y]?.[x]==="1"&&[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].some(([nx,ny])=>nx>=0&&ny>=0&&nx<w&&ny<h&&sea[ny]?.[nx]==="1")){ctx.moveTo(x+.5,y+.5);ctx.lineTo(x+1,y+.5);}ctx.stroke();});
+  return{elevation,inundation,depth,coast,wet,land,elev,g,bounds:gridBounds(g)};
  }
- function makeMap(id){
-  if(!window.L)throw Error("Leaflet did not load.");
-  const old=instances.get(id);if(old){old.map.remove();instances.delete(id);}
-  const map=L.map(id,{preferCanvas:true,zoomControl:true,scrollWheelZoom:true,worldCopyJump:false,minZoom:5,maxZoom:17});
-  map.setView([10.65,78.65],6.5);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19,crossOrigin:true}).addTo(map);
-  const districts=L.geoJSON(null,{style:()=>({color:"#536b78",weight:1,opacity:.8,fillColor:"#d9e3d7",fillOpacity:.08})}).addTo(map);
-  const impacts=L.layerGroup().addTo(map);
-  const state={id,map,districts,impacts,ready:false};instances.set(id,state);return state;
- }
- function rowsFrom(result){
-  const rows=result?.data||result?.rows||window.CWData?.lastDatabaseScenario?.data||window.CWData?.rows?.(activeLevel)||[];
-  lastRows=Array.isArray(rows)?rows:[];
-  return lastRows;
- }
- function severity(row,maxArea){
-  const area=Math.max(0,Number(row?.affected_km2)||0),score=Number(row?.vulnerability_score)||0;
-  if(area<=0)return{color:"#238b83",label:"No modelled inundation"};
-  if(area>=maxArea*.72)return{color:"#c73535",label:"Very high"};
-  if(area>=maxArea*.42)return{color:"#e47732",label:"High"};
-  return{color:"#e4b23c",label:"Moderate"};
- }
- function renderImpacts(state,result){
-  state.impacts.clearLayers();
-  const rows=rowsFrom(result),coastalRows=rows.filter(r=>r.coastal);
-  const maxArea=Math.max(1,...coastalRows.map(r=>Number(r.affected_km2)||0));
-  const byDistrict=new Map(coastalRows.map(r=>[key(r.name||r.district||r.id),r]));
-  (window.CWData?.locations||[]).forEach(loc=>{
-   const row=byDistrict.get(key(loc.district))||byDistrict.get(key(loc.id));
-   if(!row||!Number.isFinite(Number(loc.lat))||!Number.isFinite(Number(loc.lon)))return;
-   const area=Math.max(0,Number(row.affected_km2)||0),risk=severity(row,maxArea);
-   const radius=area>0?Math.max(7,Math.min(19,7+Math.sqrt(area/maxArea)*12)):6;
-   const marker=L.circleMarker([Number(loc.lat),Number(loc.lon)],{radius,color:"#fff",weight:1.8,fillColor:risk.color,fillOpacity:.88});
-   marker.bindPopup('<strong>'+escapeHtml(loc.name||row.name)+'</strong><br><b>'+risk.label+' modelled exposure</b><br>Affected area: '+area.toFixed(1)+' km²<br>Population exposure: '+Number(row.exposed_population||0).toLocaleString()+'<br>Facilities at risk: '+Number(row.facilities_at_risk||0)+'<br>Vulnerability: '+Number(row.vulnerability_score||0)+'/100<br><small>Indicative scenario estimate · not a live flood warning.</small>');
-   marker.bindTooltip(escapeHtml(loc.district||row.name),{direction:"top",offset:[0,-6]});
-   marker.addTo(state.impacts);
+ function removeOverlays(s){Object.values(s.rasters).forEach(x=>{if(x&&s.map.hasLayer(x))s.map.removeLayer(x);});s.rasters={};}
+ function addRaster(s,key,url,opacity){if(!url)return;const layer=L.imageOverlay(url,s.grid.bounds,{opacity,interactive:false, className:"cw-raster-layer"});layer.addTo(s.map);s.rasters[key]=layer;}
+ function renderFacilities(s,result){
+  s.facilities.clearLayers();const g=result.grid,wet=s.grid.wet,assets=window.CWData?.facilities||[];
+  assets.forEach(a=>{const x=Math.floor((a.lon-g.bounds.min_lon)/(g.bounds.max_lon-g.bounds.min_lon)*g.width),y=Math.floor((g.bounds.max_lat-a.lat)/(g.bounds.max_lat-g.bounds.min_lat)*g.height),atRisk=wet.has(x+","+y);
+   const marker=L.circleMarker([a.lat,a.lon],{radius:4.5,color:"#fff",weight:1,fillColor:atRisk?"#d43d3d":"#a18b62",fillOpacity:.95});
+   marker.bindPopup("<b>"+esc(a.name)+"</b><br>"+esc(String(a.type).replaceAll("_"," "))+"<br><b>"+(atRisk?"Inside modelled inundation":"Outside modelled inundation")+"</b><br><small>Illustrative asset location; not a verified facility inventory.</small>");
+   marker.bindTooltip(esc(a.name),{direction:"top"});marker.addTo(s.facilities);
   });
-  state.districts.bringToFront();
  }
- async function setup(state){
-  const [geo]=await Promise.all([loadGeoJSON(),window.CWData?.ready||Promise.resolve()]);
-  state.districts.addData(geo);
-  state.districts.eachLayer(layer=>{
-   const p=layer.feature?.properties||{},name=p.dname||p.name||p.dtname||p.district||p.dist||"District";
-   layer.bindTooltip(escapeHtml(name),{sticky:true});
+ function render(s,result){
+  s.result=result;s.grid=buildRaster(result);removeOverlays(s);
+  const vis=s.visibility;
+  addRaster(s,"elevation",s.grid.elevation,vis.elevation?.55:0);
+  addRaster(s,"inundation",s.grid.inundation,vis.inundation?.86:0);
+  addRaster(s,"depth",s.grid.depth,vis.depth?.88:0);
+  addRaster(s,"coast",s.grid.coast,vis.coast?1:0);
+  if(!vis.facilities&&s.map.hasLayer(s.facilities))s.map.removeLayer(s.facilities);else if(vis.facilities&&!s.map.hasLayer(s.facilities))s.facilities.addTo(s.map);
+  renderFacilities(s,result);
+  s.boundaries.bringToFront();if(vis.facilities)s.facilities.bringToFront();
+  const n=result.connected_land_cells||0;
+  s.status?.(n+" connected flooded land cells · "+Number(result.scenario_level_m).toFixed(1)+" m scenario");
+ }
+ function init(id,options={}){
+  if(!window.L)throw Error("Leaflet failed to load.");
+  if(states.has(id)){states.get(id).map.remove();states.delete(id);}
+  const map=L.map(id,{preferCanvas:true,zoomControl:true,minZoom:5,maxZoom:17,scrollWheelZoom:true});
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  const boundaries=L.geoJSON(null,{style:()=>({color:"#5f7784",weight:1,opacity:.85,fillOpacity:0})}).addTo(map);
+  const facilities=L.layerGroup().addTo(map),s={id,map,boundaries,facilities,rasters:{},visibility:{inundation:true,depth:true,elevation:false,facilities:true,coast:true},ready:false,status:null};
+  states.set(id,s);
+  return Promise.all([loadGeo(),window.CWData?.ready||Promise.resolve()]).then(([geo])=>{
+   boundaries.addData(geo);const b=boundaries.getBounds();if(b.isValid())map.fitBounds(b,{padding:[12,12],maxZoom:7});else map.fitBounds(DEFAULT_BOUNDS);
+   s.ready=true;map.whenReady(()=>setTimeout(()=>map.invalidateSize(),100));
+   if(lastScenario)render(s,lastScenario);
+   return map;
   });
-  const b=state.districts.getBounds();if(b.isValid())state.map.fitBounds(b,{padding:[18,18],maxZoom:7});
-  state.ready=true;
-  renderImpacts(state,lastScenario||{data:window.CWData?.rows?.(activeLevel)||[]});
-  setTimeout(()=>state.map.invalidateSize(),80);
-  return state.map;
  }
- function init(id,options={}){const s=makeMap(id);if(options.center)s.map.setView(options.center,options.zoom||7);return setup(s);}
  function showScenario(value){
-  const n=typeof value==="string"?parseFloat(value):Number(value),next=Math.max(.5,Math.min(2,Number.isFinite(n)?n:1));
-  if(next===activeLevel&&lastScenario)return Promise.resolve(lastScenario);
-  activeLevel=next;
+  const next=Math.max(.5,Math.min(2,Number(value)||1));activeLevel=next;
   if(scenarioPromise&&scenarioPromise.level===next)return scenarioPromise;
-  const p=(window.CWData?.loadScenario?window.CWData.loadScenario(next):Promise.resolve({data:window.CWData.rows(next)})).then(result=>{
-   lastScenario=result;const rows=rowsFrom(result);
-   instances.forEach(s=>{if(s.ready)renderImpacts(s,{...result,data:rows});});
-   return {...result,data:rows};
+  const p=(window.CWData?.loadScenario?window.CWData.loadScenario(next):Promise.reject(Error("Scenario API unavailable"))).then(result=>{
+   if(!result?.grid||!result?.terrain_grid||!result?.land_mask)throw Error("Scenario response is missing raster terrain layers");
+   lastScenario=result;lastRows=Array.isArray(result.data)?result.data:[];states.forEach(s=>{if(s.ready)render(s,result);});return result;
   }).finally(()=>{if(scenarioPromise===p)scenarioPromise=null;});
   p.level=next;scenarioPromise=p;return p;
  }
- function toggleLayer(){/* Legacy compatibility: the focused coastal impact map has no misleading raster toggles. */}
- function zoomBy(direction){instances.forEach(s=>s.map.setZoom(s.map.getZoom()+(direction>0?1:-1)));}
- function resetZoom(){instances.forEach(s=>{const b=s.districts.getBounds();if(b.isValid())s.map.fitBounds(b,{padding:[18,18],maxZoom:7});else s.map.fitBounds(DEFAULT_BOUNDS);});}
- function getMap(id){return instances.get(id)?.map||instances.values().next().value?.map||null;}
- function getRows(){return lastRows.length?lastRows:(window.CWData?.rows?.(activeLevel)||[]);}
- return{init,showScenario,toggleLayer,zoomBy,resetZoom,getMap,getRows,get level(){return activeLevel;},districtCount:()=>geojson?.features?.length||0};
+ function toggleLayer(name,enabled){states.forEach(s=>{if(!(name in s.visibility))return;s.visibility[name]=!!enabled;if(s.result)render(s,s.result);});}
+ function zoomBy(direction){states.forEach(s=>s.map.setZoom(s.map.getZoom()+(direction>0?1:-1)));}
+ function resetZoom(){states.forEach(s=>{const b=s.boundaries.getBounds();if(b.isValid())s.map.fitBounds(b,{padding:[12,12],maxZoom:7});else s.map.fitBounds(DEFAULT_BOUNDS);});}
+ function selectDistrict(id){states.forEach(s=>{const loc=(window.CWData?.locations||[]).find(x=>x.id===id||x.district===id||x.district.toLowerCase()===String(id).toLowerCase());if(loc){s.map.setView([loc.lat,loc.lon],10);L.popup().setLatLng([loc.lat,loc.lon]).setContent("<b>"+esc(loc.name)+"</b><br>"+esc(loc.district)).openOn(s.map);}});}
+ function getMap(id){return states.get(id)?.map||states.values().next().value?.map||null;}
+ function getRows(){return lastRows;}
+ return{init,showScenario,toggleLayer,zoomBy,resetZoom,selectDistrict,getMap,getRows,get level(){return activeLevel;},get layers(){return["inundation","depth","elevation","facilities","coast"];}};
 })();
