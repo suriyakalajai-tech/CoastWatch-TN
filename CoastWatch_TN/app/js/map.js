@@ -18,12 +18,15 @@ const CWMap=(()=>{
   if(!r.ok)throw Error("Local SQLite district boundaries unavailable");
   const geo=await r.json();
   features=geo.features.map(f=>{
-   const name=f.properties?.name||f.properties?.dtname||f.properties?.district||f.properties?.dist||"Unnamed district";
+   // The live TN GeoJSON uses "dname" for district names (not "name").
+   // Read it first so labels and district IDs stay unique and match CWData.
+   const name=f.properties?.dname||f.properties?.name||f.properties?.dtname||f.properties?.district||f.properties?.dist||("District "+(f.properties?.dtcode??features.length+1));
    const matched=dataDistrict(name);
    // Keep valid boundary polygons visible even when a district label has no exact
    // match in the local scenario table. A single name mismatch must not blank the map.
-   const d=matched||{id:norm(name),name,coastal:false,elevation:0,vulnerability:0};
-   return{feature:f,name,d,id:d.id||norm(name),bbox:bounds(f),center:center(f)};
+   const fallbackId=norm(name)||("district"+(features.length+1));
+   const d=matched||{id:fallbackId,name,coastal:false,elevation:0,vulnerability:0};
+   return{feature:f,name,d,id:d.id||fallbackId,bbox:bounds(f),center:center(f)};
   });
   if(!features.length)throw Error("No district polygons were returned by the boundaries API");
   const all=features.flatMap(f=>polysOf(f.feature).flatMap(poly=>poly[0]));
