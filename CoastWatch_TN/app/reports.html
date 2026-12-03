@@ -128,7 +128,8 @@
       return t;
     }
 
-    document.getElementById("btnGen").addEventListener("click", () => {
+    document.getElementById("btnGen").addEventListener("click", async () => {
+      await CWData.ready;
       const content = buildReport();
       document.getElementById("reportContent").textContent = content;
       document.getElementById("reportPreview").style.display = "block";
