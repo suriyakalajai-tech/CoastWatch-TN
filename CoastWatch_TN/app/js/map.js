@@ -99,8 +99,8 @@ const CWMap=(()=>{
   return '<g clip-path="url(#cw-state-clip)">'+markers+'</g>';
  }
  function districtMarkup(f,path){
-  const base=f.d.coastal?"#dce9e4":"#e8eee7";
-  return '<path class="cw-district" data-district="'+esc(f.id)+'" d="'+path+'" fill="'+base+'" stroke="#fff" stroke-width="1.15" stroke-linejoin="round"><title>'+esc(f.name)+'</title></path>';
+  const base=f.d.coastal?"#dce9e4":"#e8eee7",selected=f.id===selectedId();
+  return '<path class="cw-district" data-district="'+esc(f.id)+'" d="'+path+'" fill="'+base+'" stroke="'+(selected?"#e58a35":"#fff")+'" stroke-width="'+(selected?3:1.15)+'" stroke-linejoin="round"><title>'+esc(f.name)+'</title></path>';
  }
  function labelsMarkup(f){
   const selected=f.id===selectedId();
