@@ -26,6 +26,7 @@ const CWMap=(function(){
   }).catch(()=>{});
  }
  function toggleScenario(sc,on){if(on)showScenario(sc);else if(impact)impact.clearLayers();}
+ function toggleDistricts(on){if(!map||!markers)return;if(on)map.addLayer(markers);else map.removeLayer(markers);}
  function getMap(){return map;}
- return{init,showScenario,toggleScenario,getMap};
+ return{init,showScenario,toggleScenario,toggleDistricts,getMap};
 })();
