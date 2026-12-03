@@ -454,13 +454,24 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
             return self._json({"status":"ok","service":"CoastWatch TN","time":now_iso()})
 
         if path == "/api/districts":
-            return self._json({"districts":DISTRICT_REGISTRY,"count":len(DISTRICT_REGISTRY),
-                               "coastal_count":len(COASTAL_DISTRICT_NAMES),
-                               "source_note":"Central district directory; coordinates are approximate locator points, not official boundary geometry."})
+            seed_geospatial_database()
+            with geo_db() as conn:
+                rows=[dict(r) for r in conn.execute("SELECT * FROM geo_districts ORDER BY name")]
+            districts=[{"id":r["district_id"],"name":r["name"],"lat":r["latitude"],"lon":r["longitude"],
+                "coastal":bool(r["coastal"]),"status":r["status"],"base_area_km2":r["base_area_km2"],
+                "vulnerability_score":r["vulnerability_score"],"reference_elevation_m":r["reference_elevation_m"]} for r in rows]
+            return self._json({"districts":districts,"count":len(districts),
+                "coastal_count":sum(d["coastal"] for d in districts),
+                "source_note":"CoastWatch TN Local Geospatial Database; coordinates are representative district locator points."})
 
         if path == "/api/coastal-locations":
-            return self._json({"locations":COASTAL_LOCATIONS,"count":len(COASTAL_LOCATIONS),
-                               "note":"Representative coastal observation points, not surveyed district centroids."})
+            seed_geospatial_database()
+            with geo_db() as conn:
+                rows=[dict(r) for r in conn.execute("SELECT * FROM coastal_locations ORDER BY latitude DESC")]
+            locations=[{"id":r["location_id"],"district":next((d["name"] for d in DISTRICT_REGISTRY if d["id"]==r["district_id"]),r["district_id"]),
+                "name":r["name"],"lat":r["latitude"],"lon":r["longitude"]} for r in rows]
+            return self._json({"locations":locations,"count":len(locations),
+                "note":"Representative coastal reference locations stored in the local geospatial database."})
 
         if path == "/api/scenarios":
             return self._json({"scenarios":SCENARIO_LEVELS,
