@@ -674,3 +674,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 @media(max-width:1000px){.geo-workspace{grid-template-columns:230px minmax(0,1fr)}.geo-map-canvas{height:620px}}
 @media(max-width:760px){.geo-titlebar{align-items:stretch;flex-direction:column}.geo-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.geo-workspace{grid-template-columns:1fr}.geo-map-card{min-height:0}.geo-map-canvas{height:560px;min-height:440px}.cw-map-frame,.cw-map-svg{min-height:440px}.geo-map-bottom small{margin-left:0;width:100%}}
 @media(max-width:460px){.geo-kpis{gap:.55rem}.geo-kpis article{padding:.75rem}.geo-kpis b{font-size:1.25rem}.geo-map-canvas{height:480px}.cw-map-frame,.cw-map-svg{min-height:400px}}
+
+
+/* Leaflet map restored from the original CoastWatch TN experience */
+.geo-map-canvas,.map-container{position:relative;overflow:hidden;background:#dcecf2}
+#fullMap,.map-container [id$="Map"]{width:100%;height:100%;min-height:260px}
+.leaflet-container{font-family:var(--font);background:#dcecf2;z-index:1}
+.leaflet-control-zoom a{color:#173047!important}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg-card);color:var(--text)}
+.leaflet-popup-content{line-height:1.55;font-size:.82rem}
+.leaflet-tooltip{font-size:.76rem}
+.leaflet-control-attribution{font-size:9px!important}
+.geo-map-card{min-width:0}
+.geo-map-canvas{height:clamp(560px,68vh,820px);min-height:480px}
+.geo-map-bottom{border-top:1px solid var(--border)}
+.geo-map-bottom .shore{background:#087e9b}
+.geo-map-bottom .flood{background:#168bca}
+.geo-map-bottom .land{background:#b9c6a9}
+.cw-facility-legend{display:flex;gap:.6rem;align-items:center;font-size:.72rem;color:var(--text-muted)}
+.cw-facility-dot{width:9px;height:9px;border-radius:50%;background:#a65e3d;border:1px solid white;display:inline-block}
+@media(max-width:700px){.geo-map-canvas{height:520px;min-height:420px}}
