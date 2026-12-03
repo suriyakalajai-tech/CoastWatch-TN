@@ -156,7 +156,7 @@ def _grid_geography(features,width=180,height=108):
     if maxlon<=minlon or maxlat<=minlat: raise RuntimeError("Invalid district boundary extent")
     dx=(maxlon-minlon)/width; dy=(maxlat-minlat)/height
     registry={_norm_geo_name(d["name"]):d["id"] for d in DISTRICT_REGISTRY}
-    aliases={"kanchipuram":"kancheepuram","villupuram":"viluppuram","kanyakumari":"kanniyakumari","thiruvallur":"tiruvallur","tirupattur":"tirupathur"}
+    aliases={"kanchipuram":"kancheepuram","villupuram":"viluppuram","kanyakumari":"kanniyakumari","thiruvallur":"tiruvallur","thiruvarur":"tiruvarur","tuticorin":"thoothukudi","tirupattur":"tirupathur"}
     byid={}
     for f in features:
         p=f.get("properties") or {}; key=_norm_geo_name(p.get("name") or p.get("dtname") or p.get("district"))
