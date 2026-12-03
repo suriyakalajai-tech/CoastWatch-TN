@@ -47,3 +47,6 @@ jobs:
                       raise SystemExit(f"JavaScript syntax error in {page} inline script {index + 1}:\\n{result.stderr}")
           print("All inline page scripts passed Node.js syntax checks.")
           PY
+
+      - name: Run frontend calculation and integration tests
+        run: node tests/test_frontend.js
