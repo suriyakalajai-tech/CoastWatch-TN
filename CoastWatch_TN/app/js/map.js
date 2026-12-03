@@ -15,9 +15,9 @@ const CWMap=(()=>{
     const wetCell=x<W&&x<coast&&wet[y][x];
     if(wetCell){if(start<0)start=x;last=x;}
     else if(start>=0){
-     const x1=px(start,y)-.2,y1=py(start,y)-.15,x2=px(last+1,y)+.2;
+     const x1=px(start,y)-.2,y1=py(start,y)-.15,y2=py(last+1,y)+.15,x2=x1+8.8;
      const depth=Math.max(.05,L-Math.min(...terrain[y].slice(start,last+1)));
-     cells+='<path d="M'+x1+' '+y1+' L'+x2+' '+(y1+(last+1-start)*.42)+' L'+x2+' '+(y1+3.7+(last+1-start)*.42)+' L'+x1+' '+(y1+3.7)+' Z" fill="'+(layers.depth?palette(depth):"#22b8cf")+'" opacity="'+(layers.depth?.84:.68)+'"/>';
+     cells+='<path d="M'+x1+' '+y1+' L'+x1+' '+y2+' L'+x2+' '+(y2+3.7)+' L'+x2+' '+(y1+3.7)+' Z" fill="'+(layers.depth?palette(depth):"#22b8cf")+'" opacity="'+(layers.depth?.84:.68)+'"/>';
      start=-1;
     }
    }
