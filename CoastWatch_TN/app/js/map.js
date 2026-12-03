@@ -9,11 +9,11 @@ const CWMap=(()=>{
  function depthColor(d){if(d<.25)return"#9be7f5";if(d<.6)return"#55c6e8";if(d<1.2)return"#168ed0";return"#07549e";}
  function gridBounds(g){const b=g.bounds;return L.latLngBounds([[b.min_lat,b.min_lon],[b.max_lat,b.max_lon]]);}
  function buildRaster(result){
-  const g=result.grid,w=g.width,h=g.height,land=result.land_mask||[],sea=result.sea_mask||[],elev=result.terrain_grid||[],wetCells=result.wet_cells||[],wet=new Set(wetCells.map(p=>p[0]+","+p[1]));
+  const g=result.grid,w=g.width,h=g.height,land=result.land_mask||[],coastal=result.coastal_mask||land,sea=result.sea_mask||[],elev=result.terrain_grid||[],wetCells=result.wet_cells||[],wet=new Set(wetCells.map(p=>p[0]+","+p[1]));
   const elevation=makeCanvas(w,h,ctx=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(land[y]?.[x]==="1"){ctx.fillStyle=colorElevation(Number(elev[y]?.[x]||0));ctx.fillRect(x,y,1.03,1.03);}});
   const inundation=makeCanvas(w,h,ctx=>{ctx.fillStyle="#168ed0";for(const [x,y] of wetCells){if(land[y]?.[x]==="1")ctx.fillRect(x,y,1.03,1.03);}});
   const depth=makeCanvas(w,h,ctx=>{for(const [x,y] of wetCells){if(land[y]?.[x]!=="1")continue;const d=Math.max(0,Number(result.scenario_level_m)-Number(elev[y]?.[x]||0));ctx.fillStyle=depthColor(d);ctx.fillRect(x,y,1.03,1.03);}});
-  const coast=makeCanvas(w,h,ctx=>{ctx.strokeStyle="#f6e7bf";ctx.lineWidth=.8;ctx.beginPath();for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(land[y]?.[x]==="1"){if(sea[y]?.[x-1]==="1"){ctx.moveTo(x,y);ctx.lineTo(x,y+1);}if(sea[y]?.[x+1]==="1"){ctx.moveTo(x+1,y);ctx.lineTo(x+1,y+1);}if(sea[y-1]?.[x]==="1"){ctx.moveTo(x,y);ctx.lineTo(x+1,y);}if(sea[y+1]?.[x]==="1"){ctx.moveTo(x,y+1);ctx.lineTo(x+1,y+1);}}ctx.stroke();});
+  const coast=makeCanvas(w,h,ctx=>{ctx.strokeStyle="#f6e7bf";ctx.lineWidth=.8;ctx.beginPath();for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(coastal[y]?.[x]==="1"){if(sea[y]?.[x-1]==="1"){ctx.moveTo(x,y);ctx.lineTo(x,y+1);}if(sea[y]?.[x+1]==="1"){ctx.moveTo(x+1,y);ctx.lineTo(x+1,y+1);}if(sea[y-1]?.[x]==="1"){ctx.moveTo(x,y);ctx.lineTo(x+1,y);}if(sea[y+1]?.[x]==="1"){ctx.moveTo(x,y+1);ctx.lineTo(x+1,y+1);}}ctx.stroke();});
   return{elevation,inundation,depth,coast,wet,land,elev,g,bounds:gridBounds(g)};
  }
  function removeOverlays(s){Object.values(s.rasters).forEach(x=>{if(x&&s.map.hasLayer(x))s.map.removeLayer(x);});s.rasters={};}
