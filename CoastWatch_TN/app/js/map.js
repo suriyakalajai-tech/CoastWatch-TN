@@ -25,6 +25,7 @@ const CWMap=(()=>{
    marker.bindPopup("<b>"+esc(a.name)+"</b><br>"+esc(String(a.type).replaceAll("_"," "))+"<br><b>"+(atRisk?"Inside modelled inundation":"Outside modelled inundation")+"</b><br><small>Illustrative asset location; not a verified facility inventory.</small>");
    marker.bindTooltip(esc(a.name),{direction:"top"});marker.addTo(s.facilities);
   });
+  s.facilitiesForResult=result;
  }
  function syncLayers(s){
   for(const key of ["elevation","inundation","depth","coast"]){
@@ -33,8 +34,10 @@ const CWMap=(()=>{
    if(visible&&!s.map.hasLayer(layer))layer.addTo(s.map);
    else if(!visible&&s.map.hasLayer(layer))s.map.removeLayer(layer);
   }
-  if(s.visibility.facilities&&!s.map.hasLayer(s.facilities))s.facilities.addTo(s.map);
-  else if(!s.visibility.facilities&&s.map.hasLayer(s.facilities))s.map.removeLayer(s.facilities);
+  if(s.visibility.facilities){
+   if(s.result&&s.facilitiesForResult!==s.result)renderFacilities(s,s.result);
+   if(!s.map.hasLayer(s.facilities))s.facilities.addTo(s.map);
+  }else if(s.map.hasLayer(s.facilities))s.map.removeLayer(s.facilities);
   s.boundaries.eachLayer(layer=>layer.bringToFront?.());
   if(s.visibility.coast)s.rasters.coast?.bringToFront?.();
   if(s.visibility.facilities)s.facilities.eachLayer(layer=>layer.bringToFront?.());
@@ -50,7 +53,7 @@ const CWMap=(()=>{
     depth:L.imageOverlay(s.grid.depth,s.grid.bounds,{opacity:.86,interactive:false,className:"cw-raster-layer"}),
     coast:L.imageOverlay(s.grid.coast,s.grid.bounds,{opacity:1,interactive:false,className:"cw-raster-layer"})
    };
-   renderFacilities(s,result);
+   if(!s.visibility.facilities){s.facilities.clearLayers();s.facilitiesForResult=null;}
   }
   syncLayers(s);
   const n=result.connected_land_cells||0;
