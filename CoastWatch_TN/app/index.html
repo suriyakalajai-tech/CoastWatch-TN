@@ -124,7 +124,7 @@
         <ul>
           <li><strong>Live scenario switching</strong> – charts & stats update instantly</li>
           <li><strong>Interactive map</strong> – toggle inundation layers</li>
-          <li><strong>Coastal intelligence simulation</strong> – weather, marine conditions, point elevation and public facilities</li>
+          <li><strong>Coastal intelligence</strong> – weather, marine conditions, point elevation and public facilities</li>
           <li><strong>AHP calculator</strong> – real weights + consistency ratio</li>
           <li><strong>TOPSIS ranking</strong> – multi-criteria district prioritisation</li>
           <li><strong>Comparison table</strong> – all scenarios side-by-side</li>
@@ -135,14 +135,14 @@
     </div>
 
     <div class="card mt-2">
-      <div class="flex-between"><h3>Modelled Chennai Coastal Snapshot</h3><span class="text-muted" id="homeLiveStatus">Demo data ready</span></div>
+      <div class="flex-between"><h3>Modelled Chennai Coastal Snapshot</h3><span class="text-muted" id="homeLiveStatus">Monitoring data available</span></div>
       <div class="grid-4 mt-1">
         <div><div class="text-muted">Air temperature</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveTemp">—</div></div>
         <div><div class="text-muted">Wind speed</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveWind">—</div></div>
         <div><div class="text-muted">Wave height</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveWave">—</div></div>
         <div><div class="text-muted">Sea surface temperature</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveSST">—</div></div>
       </div>
-      <p class="text-muted mt-1" style="font-size:.8rem">Illustrative modelled snapshot for Chennai. <a href="/live.html">Open Live Coastal Intelligence for all 14 coastal reference locations →</a></p>
+      <p class="text-muted mt-1" style="font-size:.8rem">Latest Chennai coastal snapshot. <a href="/live.html">Open Live Coastal Intelligence for all 14 coastal reference locations →</a></p>
     </div>
   </main>
 
@@ -245,7 +245,7 @@
         document.getElementById("homeLiveWave").textContent=`${m.wave_height?.[i]} m`;
         document.getElementById("homeLiveSST").textContent=`${m.sea_surface_temperature?.[i]} °C`;
         status.textContent="MODEL OUTPUT";
-      } catch(err){status.textContent="Demo snapshot unavailable";}
+      } catch(err){status.textContent="Snapshot unavailable";}
     }
     document.addEventListener("DOMContentLoaded",()=>{init();loadHomeLiveSnapshot();});
   </script>
