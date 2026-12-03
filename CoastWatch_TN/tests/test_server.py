@@ -82,6 +82,31 @@ class APITests(unittest.TestCase):
         self.assertEqual(len(x["features"]),38)
         self.assertTrue(all(f.get("geometry",{}).get("type") in ("Polygon","MultiPolygon") for f in x["features"]))
         self.assertEqual(len({(f.get("properties") or {}).get("name") or (f.get("properties") or {}).get("dtname") for f in x["features"]}),38)
+    def test_arabian_sea_mask_is_limited_to_far_southern_west_coast(self):
+        cw.seed_geospatial_database()
+        with cw.geo_db() as conn:
+            geo=cw._grid_geography(cw._load_boundary_features(conn))
+        width,height=180,108
+        southern=[]
+        northern=[]
+        for y in range(height):
+            land_x=[x for x in range(width) if geo["land"][y][x]]
+            if not land_x: continue
+            west=land_x[0]
+            if west>0:
+                (southern if y>=int(height*.86) else northern).append((y,west-1))
+        self.assertTrue(southern,"Expected a southern west-facing ocean mask near Kanyakumari")
+        self.assertTrue(any(geo["sea"][y][x] for y,x in southern))
+        self.assertFalse(any(geo["sea"][y][x] for y,x in northern),"Northern/western inland borders must not be marked as ocean")
+
+    def test_repeated_scenario_requests_reuse_cached_raster(self):
+        first=cw.database_impact(1.25)
+        second=cw.database_impact(1.25)
+        self.assertEqual(first["run_id"],second["run_id"])
+        with cw.geo_db() as conn:
+            count=conn.execute("SELECT COUNT(*) FROM scenario_runs WHERE water_level_m=1.25").fetchone()[0]
+        self.assertEqual(count,1)
+
     def test_boundary_grid_scenario_matches_district_totals(self):
         x=self.get_json("/api/impact?scenario=1.5m")
         self.assertEqual(len(x["data"]),38)
