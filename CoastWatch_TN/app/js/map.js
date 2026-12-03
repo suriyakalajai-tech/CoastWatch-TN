@@ -43,7 +43,6 @@ const CWMap=(()=>{
  }
  function floodOverlay(f){
   if(!layers.inundation&&!layers.depth)return"";
-  if(!f.d.coastal)return"";
   const terrain=CWData.terrain,range=gridRange(f),parts=[];
   for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
    if(!wetCellSet.has(gy*CWData.W+gx))continue;
