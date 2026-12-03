@@ -78,9 +78,9 @@ const TOPSIS = (function () {
   // For risk prioritization we want highest risk first → benefit = true for risk indicators.
   const DEFAULT_CRITERIA = [
     "Affected Area (km²)",
-    "Population at Risk",
-    "Infrastructure Exposure",
-    "Mean Elevation (m)"
+    "Population Exposure",
+    "Facilities at Risk",
+    "Low Elevation (m)"
   ];
 
   // No district indicator dataset is packaged. Start blank to prevent invented rankings.
