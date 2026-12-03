@@ -71,9 +71,24 @@ const CWMap=(()=>{
   }
   return '<g class="cw-elevation-cells" clip-path="url(#clip-'+f.id+')">'+cells.join("")+'</g>';
  }
+ function coastlineOverlay(f){
+  if(!layers.coastline)return"";
+  const terrain=CWData.terrain,range=gridRange(f),segments=[];
+  for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
+   if(Number(terrain[gy]?.[gx]??50)<0)continue;
+   const lon=geoBounds.minLon+(gx+.5)*range.dx,lat=geoBounds.maxLat-(gy+.5)*range.dy;
+   if(!cellInDistrict(f,lon,lat))continue;
+   const r=cellRect(gx,gy,range),x=r.x,y=r.y,w=r.w,h=r.h;
+   if(Number(terrain[gy]?.[gx-1]??50)<0)segments.push("M"+x.toFixed(2)+" "+y.toFixed(2)+"V"+(y+h).toFixed(2));
+   if(Number(terrain[gy]?.[gx+1]??50)<0)segments.push("M"+(x+w).toFixed(2)+" "+y.toFixed(2)+"V"+(y+h).toFixed(2));
+   if(Number(terrain[gy-1]?.[gx]??50)<0)segments.push("M"+x.toFixed(2)+" "+y.toFixed(2)+"H"+(x+w).toFixed(2));
+   if(Number(terrain[gy+1]?.[gx]??50)<0)segments.push("M"+x.toFixed(2)+" "+(y+h).toFixed(2)+"H"+(x+w).toFixed(2));
+  }
+  return '<g class="cw-coastline" clip-path="url(#clip-'+f.id+')"><path d="'+segments.join("")+'" fill="none" stroke="#1596b1" stroke-width="1.7" stroke-linecap="round"/></g>';
+ }
  function districtMarkup(f){
   const selected=f.id===selectedId(),d=f.d,base=layers.elevation?elevationColor(d):(d.coastal?"#d5dfd0":"#dfe5d9");
-  return '<g class="cw-district-group"><defs><clipPath id="clip-'+f.id+'"><path d="'+geoPath(f)+'"/></clipPath></defs><path class="cw-district" data-district="'+esc(f.id)+'" d="'+geoPath(f)+'" fill="'+base+'" stroke="'+(selected?"#ed8b35":"#ffffff")+'" stroke-width="'+(selected?3.1:1.35)+'" stroke-linejoin="round"><title>'+esc(f.name)+'</title></path>'+terrainOverlay(f)+floodOverlay(f)+infraOverlay(f)+(layers.coastline&&d.coastal?'<path d="'+geoPath(f)+'" fill="none" stroke="#42b9ce" stroke-width="2.1" stroke-dasharray="3 1.8" opacity=".95"/>':"")+'<text class="cw-map-label" x="'+f.center[0]+'" y="'+f.center[1]+'" text-anchor="middle" dominant-baseline="middle" font-size="'+(selected?10:8.4)+'" font-weight="'+(selected?850:650)+'" fill="#263a43" stroke="#f8faf6" stroke-width="2.8" paint-order="stroke" pointer-events="none">'+esc(f.name)+'</text></g>';
+  return '<g class="cw-district-group"><defs><clipPath id="clip-'+f.id+'"><path d="'+geoPath(f)+'"/></clipPath></defs><path class="cw-district" data-district="'+esc(f.id)+'" d="'+geoPath(f)+'" fill="'+base+'" stroke="'+(selected?"#ed8b35":"#ffffff")+'" stroke-width="'+(selected?3.1:1.35)+'" stroke-linejoin="round"><title>'+esc(f.name)+'</title></path>'+terrainOverlay(f)+floodOverlay(f)+infraOverlay(f)+coastlineOverlay(f)+'<text class="cw-map-label" x="'+f.center[0]+'" y="'+f.center[1]+'" text-anchor="middle" dominant-baseline="middle" font-size="'+(selected?10:8.4)+'" font-weight="'+(selected?850:650)+'" fill="#263a43" stroke="#f8faf6" stroke-width="2.8" paint-order="stroke" pointer-events="none">'+esc(f.name)+'</text></g>';
  }
  function selectedId(){return selected;}
  function markup(){
