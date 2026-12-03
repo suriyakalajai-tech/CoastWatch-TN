@@ -58,7 +58,7 @@
               <th>District</th>
               <th>Affected Area (km²)</th>
               <th>Pop. at Risk (×1000)</th>
-              <th>Infra. Exposure (1–10)</th>
+              <th>Facilities at Risk</th>
               <th>Mean Elev. (m)</th>
             </tr>
           </thead>
@@ -217,7 +217,27 @@
       else alert("Saved successfully");
     });
 
-    document.addEventListener("DOMContentLoaded", () => { buildUI(); });
+    document.addEventListener("DOMContentLoaded", async () => {
+      const body=document.getElementById("topsisBody");
+      body.innerHTML='<tr><td colspan="5">Loading coastal district indicators…</td></tr>';
+      try {
+        await CWData.ready;
+        const scenario=await CWData.loadScenario(1.0);
+        initialRows=(scenario.data||[]).filter(d=>d.coastal);
+        if(!initialRows.length)throw new Error("No coastal district results were returned.");
+        alts=initialRows.map(d=>d.name);
+        matrix=initialRows.map(d=>[
+          Number(d.affected_km2||0),
+          Number(d.exposed_population||0)/1000,
+          Number(d.facilities_at_risk||0),
+          Number(d.mean_elevation_m||0)
+        ]);
+        initialMatrix=matrix.map(row=>[...row]);
+        buildUI();
+      } catch(err) {
+        body.innerHTML='<tr><td colspan="5">Unable to load the district decision matrix: '+String(err.message||err).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'</td></tr>';
+      }
+    });
   </script>
 </body>
 </html>
