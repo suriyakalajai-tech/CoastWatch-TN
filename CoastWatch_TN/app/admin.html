@@ -59,7 +59,7 @@
 
   <script src="/js/theme.js"></script>
   <script>
-    const escapeHtml = value => String(value ?? "").replace(/[&<>"\']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;","\'":"&#39;"}[ch]));
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
     async function loadAdmin() {
       const res = await fetch("/api/admin/overview");
       const data = await res.json();
