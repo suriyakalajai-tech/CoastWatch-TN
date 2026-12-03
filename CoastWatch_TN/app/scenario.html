@@ -49,7 +49,12 @@
 
     <div class="card">
       <h3>Select Scenario</h3>
-      <div class="form-group" style="display:flex;gap:.7rem;align-items:end;flex-wrap:wrap"><label>Custom water level (m)<input id="customLevel" class="form-control" type="number" min="0.1" max="10" step="0.1" value="0.8"></label><button class="btn btn-sm" id="applyCustom">Apply custom scenario</button><a class="btn btn-sm btn-outline" href="/api/report.pdf?scenario=0.5m" id="scenarioPdf">Download PDF report</a><a class="btn btn-sm btn-outline" href="/api/export/districts.csv">Export district CSV</a></div><div class="scenario-chips" id="scenarioChips">
+      <div class="form-group" style="display:flex;gap:.7rem;align-items:end;flex-wrap:wrap"><label>Custom water level (m)<input id="customLevel" class="form-control" type="number" min="0.1" max="10" step="0.1" value="0.8"></label><button class="btn btn-sm" id="applyCustom">Apply custom scenario</button><a class="btn btn-sm btn-outline" href="/api/report.pdf?scenario=0.5m" id="scenarioPdf">Download PDF report</a><a class="btn btn-sm btn-outline" href="/api/export/districts.csv">Export district CSV</a></div><div class="scenario-slider card" style="margin:.9rem 0 1rem;padding:1rem 1.1rem;background:var(--bg)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap"><label for="scenarioSlider"><strong>Sea-level-rise control</strong></label><strong id="scenarioSliderValue">1.0 m</strong></div>
+        <input id="scenarioSlider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" style="width:100%;accent-color:var(--accent);margin:.8rem 0">
+        <div style="display:flex;justify-content:space-between;color:var(--text-muted);font-size:.72rem"><span>0.5 m</span><span>1.0 m</span><span>1.5 m</span><span>2.0 m</span></div>
+      </div>
+      <div class="scenario-chips" id="scenarioChips">
         <button class="scenario-chip active" data-sc="0.5m">0.5 m</button>
         <button class="scenario-chip" data-sc="1.0m">1.0 m</button>
         <button class="scenario-chip" data-sc="1.5m">1.5 m</button>
@@ -83,7 +88,7 @@
             <tr>
               <th>District</th>
               <th>Coastal?</th>
-              <th>Status</th><th>Affected area (km²)</th><th>Population exposed (demo)</th><th>Facilities at risk (demo)</th><th>Vulnerability</th><th>Risk class</th>
+              <th>Status</th><th>Affected area (km²)</th><th>Population exposure</th><th>Facilities at risk</th><th>Vulnerability</th><th>Risk class</th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -94,7 +99,7 @@
     <div class="card">
       <h3>Method Overview</h3>
       <ol style="padding-left:1.3rem; color:var(--text-muted);">
-        <li>Demonstration mode uses a prepared modelled district dataset for a classroom simulation.</li>
+        <li>Review the district-level baseline and select a sea-level-rise increment.</li>
         <li>Configure multiple sea-level-rise scenarios with different water-level increments.</li>
         <li>Scale the modelled district impact profiles according to the selected water-level scenario.</li>
         <li>Display modelled impact markers and district-level indicators; no actual DEM connectivity analysis is performed.</li>
@@ -139,7 +144,13 @@ async function setScenario(sc){
  if(scenarioChart)scenarioChart.destroy();scenarioChart=new Chart($("scBar"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:[{label:"Affected area (km²)",data:coastal.map(d=>d.affected_km2),backgroundColor:"#16899d",borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
  if(districtShapes){districtShapes.setStyle(f=>{const row=districtRows.find(d=>alias(d.name)===alias(f.properties?.shapeName));const max=Math.max(1,...coastal.map(d=>Number(d.affected_km2)||0));return{color:"#fff",weight:1.2,fillColor:impactColour(row,max),fillOpacity:(row && row.coastal) ? 0.8 : 0.14}})}
 }
-document.addEventListener("DOMContentLoaded",()=>{loadScenario().catch(e=>{console.error(e);$("summaryText").textContent="Scenario map could not be loaded. Please refresh the page.";});$("applyCustom")?.addEventListener("click",()=>{const level=Number($("customLevel").value);if(!Number.isFinite(level)||level<=0||level>10){alert("Enter a value above 0 and at most 10 metres.");return;}setScenario(`${level}m (custom)`);});});
+document.addEventListener("DOMContentLoaded",()=>{
+ const slider=$("scenarioSlider");
+ slider?.addEventListener("input",()=>{$("scenarioSliderValue").textContent=Number(slider.value).toFixed(1)+" m";$("customLevel").value=slider.value;});
+ slider?.addEventListener("change",()=>setScenario(Number(slider.value).toFixed(1)+"m (custom)"));
+ loadScenario().catch(e=>{console.error(e);$("summaryText").textContent="Scenario map could not be loaded. Please refresh the page.";});
+ $("applyCustom")?.addEventListener("click",()=>{const level=Number($("customLevel").value);if(!Number.isFinite(level)||level<=0||level>10){alert("Enter a value above 0 and at most 10 metres.");return;}if(slider&&level>=.5&&level<=2){slider.value=String(level);$("scenarioSliderValue").textContent=level.toFixed(1)+" m";}setScenario(`${level}m (custom)`);});
+});
 </script>
 </body>
 </html>
