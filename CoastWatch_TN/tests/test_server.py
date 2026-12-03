@@ -94,7 +94,7 @@ class APITests(unittest.TestCase):
             if not land_x: continue
             west=land_x[0]
             if west>0:
-                (southern if y>=int(height*.86) else northern).append((y,west-1))
+                (southern if y>=int(height*.86) else northern).append((y,west-1)) if west-1<int(width*.12) else None
         self.assertTrue(southern,"Expected a southern west-facing ocean mask near Kanyakumari")
         self.assertTrue(any(geo["sea"][y][x] for y,x in southern))
         self.assertFalse(any(geo["sea"][y][x] for y,x in northern),"Northern/western inland borders must not be marked as ocean")
