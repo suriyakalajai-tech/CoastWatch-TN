@@ -1,6 +1,6 @@
 /* CoastWatch TN — offline 38-district geographic map with interactive local overlays */
 const CWMap=(()=>{
- let level=1,selected=null,features=[],view=null,svgEl=null,readyPromise=null;
+ let level=1,selected=null,features=[],view=null,svgEl=null,readyPromise=null,geoBounds=null;
  const layers={inundation:true,depth:true,elevation:false,infrastructure:true,coastline:true};
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"").replace(/^the/,"");
@@ -19,46 +19,57 @@ const CWMap=(()=>{
   const geo=await r.json();
   features=geo.features.map(f=>{const name=f.properties?.name||f.properties?.dtname||f.properties?.district;const d=dataDistrict(name);return{feature:f,name,d,id:d?.id||norm(name),bbox:bounds(f),center:center(f)};}).filter(f=>f.d);
   if(features.length!==38)throw Error("Expected 38 district boundaries; loaded "+features.length);
+  const all=features.flatMap(f=>polysOf(f.feature).flatMap(poly=>poly[0]));
+  geoBounds={minLon:Math.min(...all.map(p=>p[0])),maxLon:Math.max(...all.map(p=>p[0])),minLat:Math.min(...all.map(p=>p[1])),maxLat:Math.max(...all.map(p=>p[1]))};
+  if(!(geoBounds.maxLon>geoBounds.minLon&&geoBounds.maxLat>geoBounds.minLat))throw Error("Invalid district boundary extent");
  }
  function geoPath(f){return pathsOf(f.feature);}
  function elevationColor(d){const v=Number(d?.elevation??5);const t=Math.max(0,Math.min(1,(v-1)/18));const hue=112-70*t,light=83-25*t;return "hsl("+hue+" 28% "+light+"%)";}
+ function gridRange(f){
+  const polys=polysOf(f.feature),pts=polys.flatMap(poly=>poly[0]);
+  const minLon=Math.min(...pts.map(p=>p[0])),maxLon=Math.max(...pts.map(p=>p[0]));
+  const minLat=Math.min(...pts.map(p=>p[1])),maxLat=Math.max(...pts.map(p=>p[1]));
+  const dx=(geoBounds.maxLon-geoBounds.minLon)/CWData.W,dy=(geoBounds.maxLat-geoBounds.minLat)/CWData.H;
+  return{dx,dy,x0:Math.max(0,Math.floor((minLon-geoBounds.minLon)/dx)),x1:Math.min(CWData.W-1,Math.ceil((maxLon-geoBounds.minLon)/dx)),y0:Math.max(0,Math.floor((geoBounds.maxLat-maxLat)/dy)),y1:Math.min(CWData.H-1,Math.ceil((geoBounds.maxLat-minLat)/dy))};
+ }
+ function cellInDistrict(f,lon,lat){
+  return polysOf(f.feature).some(poly=>pointIn([lon,lat],poly[0])&&!poly.slice(1).some(h=>pointIn([lon,lat],h)));
+ }
+ function cellRect(gx,gy,range){
+  const lon0=geoBounds.minLon+gx*range.dx,lon1=lon0+range.dx;
+  const lat1=geoBounds.maxLat-gy*range.dy,lat0=lat1-range.dy;
+  const a=projection([lon0,lat0]),b=projection([lon1,lat1]);
+  return{x:a[0],y:b[1],w:Math.max(.35,b[0]-a[0]),h:Math.max(.35,a[1]-b[1])};
+ }
  function floodOverlay(f){
-  if(!f.d.coastal||!layers.inundation)return"";
-  const sim=CWData.simulate(level),wet=sim.wet,terrain=CWData.terrain,W=CWData.W,H=CWData.H;
-  const rings=polysOf(f.feature),outer=rings[0][0],lons=outer.map(p=>p[0]),lats=outer.map(p=>p[1]);
-  const minLon=Math.min(...lons),maxLon=Math.max(...lons),minLat=Math.min(...lats),maxLat=Math.max(...lats);
-  const stepX=(maxLon-minLon)/W,stepY=(maxLat-minLat)/H,parts=[];
-  for(let gy=0;gy<H;gy++){
-   let run=null;
-   for(let gx=0;gx<=W;gx++){
-    const lon=minLon+(gx+.5)*stepX,lat=minLat+(gy+.5)*stepY;
-    const inside=gx<W&&rings.some(poly=>pointIn([lon,lat],poly[0])&&!poly.slice(1).some(h=>pointIn([lon,lat],h)));
-    const coastX=132+Math.round(3*Math.sin(gy/12)+2*Math.sin(gy/5));
-    const isWet=inside&&gx<coastX&&wet[gy][gx];
-    if(isWet&&!run)run={x:gx,depth:Math.max(0,level-terrain[gy][gx])};
-    if((!isWet||gx===W)&&run){
-     const x0=minLon+run.x*stepX,y0=minLat+gy*stepY,x1=minLon+gx*stepX,y1=y0+stepY;
-     const a=projection([x0,y1]),b=projection([x1,y0]),dep=run.depth;
-     const col=dep>.9?"#164b9b":dep>.55?"#1676c3":dep>.25?"#18a8cf":"#55d6d4";
-     parts.push('<rect x="'+a[0].toFixed(2)+'" y="'+a[1].toFixed(2)+'" width="'+Math.max(.5,b[0]-a[0]).toFixed(2)+'" height="'+Math.max(.5,b[1]-a[1]).toFixed(2)+'" fill="'+(layers.depth?col:"#269ac3")+'" opacity=".88"/>');
-     run=null;
-    }
-   }
+  if(!layers.inundation&&!layers.depth)return"";
+  if(!f.d.coastal)return"";
+  const sim=CWData.simulate(level),wet=sim.wet,terrain=CWData.terrain,range=gridRange(f),parts=[];
+  for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
+   if(!wet[gy]?.[gx])continue;
+   const lon=geoBounds.minLon+(gx+.5)*range.dx,lat=geoBounds.maxLat-(gy+.5)*range.dy;
+   if(!cellInDistrict(f,lon,lat))continue;
+   const rect=cellRect(gx,gy,range),dep=Math.max(0,level-Number(terrain[gy][gx]||0));
+   const col=layers.depth?(dep>.9?"#164b9b":dep>.55?"#1676c3":dep>.25?"#18a8cf":"#55d6d4"):"#269ac3";
+   parts.push('<rect x="'+rect.x.toFixed(2)+'" y="'+rect.y.toFixed(2)+'" width="'+rect.w.toFixed(2)+'" height="'+rect.h.toFixed(2)+'" fill="'+col+'" opacity=".88"/>');
   }
   return '<g class="cw-flood-cells" clip-path="url(#clip-'+f.id+')">'+parts.join("")+'</g>';
  }
  function infraOverlay(f){
   if(!layers.infrastructure)return"";
-  const [cx,cy]=f.center,b=f.bbox,span=Math.min(b.maxX-b.minX,b.maxY-b.minY),roads=[];
-  for(let k=0;k<2;k++){const y=cy+(k-.5)*span*.22;roads.push('<path d="M'+(b.minX+8)+' '+y+' Q'+cx+' '+(y-12)+' '+(b.maxX-8)+' '+(y+10)+'" fill="none" stroke="#f9f2df" stroke-width="2.2" opacity=".95"/><path d="M'+(b.minX+8)+' '+y+' Q'+cx+' '+(y-12)+' '+(b.maxX-8)+' '+(y+10)+'" fill="none" stroke="#9a8969" stroke-width=".65" opacity=".85"/>');}
-  const markers=(CWData.facilities||[]).filter(a=>norm(a.district||"")===norm(f.name)||norm(a.district||"")===norm(f.d?.name)).map(a=>{const p=projection([a.lon,a.lat]);return'<rect x="'+(p[0]-2.3)+'" y="'+(p[1]-2.3)+'" width="4.6" height="4.6" rx=".7" fill="#a65e3d" stroke="#fff" stroke-width=".8"><title>'+esc(a.name)+'</title></rect>';}).join("");
-  return '<g clip-path="url(#clip-'+f.id+')">'+roads.join("")+markers+'</g>';
+  const markers=(CWData.facilities||[]).filter(a=>norm(a.district||"")===norm(f.name)||norm(a.district||"")===norm(f.d?.name)).map(a=>{const p=projection([a.lon,a.lat]);return'<rect x="'+(p[0]-2.3)+'" y="'+(p[1]-2.3)+'" width="4.6" height="4.6" rx=".7" fill="#a65e3d" stroke="#fff" stroke-width=".8"><title>'+esc(a.name)+' · illustrative local asset</title></rect>';}).join("");
+  return '<g clip-path="url(#clip-'+f.id+')">'+markers+'</g>';
  }
  function terrainOverlay(f){
   if(!layers.elevation)return"";
-  const [cx,cy]=f.center,b=f.bbox,paths=[];
-  for(let k=0;k<5;k++){const y=b.minY+(b.maxY-b.minY)*(k+1)/6;paths.push('<path d="M'+b.minX+' '+(y+Math.sin(k+1)*4)+' Q'+cx+' '+(y-8)+' '+b.maxX+' '+(y+Math.cos(k+2)*4)+'" fill="none" stroke="#697b55" stroke-width="1" opacity=".55"/>');}
-  return '<g clip-path="url(#clip-'+f.id+')">'+paths.join("")+'</g>';
+  const terrain=CWData.terrain,range=gridRange(f),cells=[];
+  for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
+   const lon=geoBounds.minLon+(gx+.5)*range.dx,lat=geoBounds.maxLat-(gy+.5)*range.dy;
+   if(!cellInDistrict(f,lon,lat))continue;
+   const rect=cellRect(gx,gy,range),value=Number(terrain[gy]?.[gx]??0);
+   cells.push('<rect x="'+rect.x.toFixed(2)+'" y="'+rect.y.toFixed(2)+'" width="'+rect.w.toFixed(2)+'" height="'+rect.h.toFixed(2)+'" fill="'+elevationColor({elevation:value})+'" opacity=".72"><title>Illustrative local grid elevation: '+value.toFixed(2)+' m</title></rect>');
+  }
+  return '<g class="cw-elevation-cells" clip-path="url(#clip-'+f.id+')">'+cells.join("")+'</g>';
  }
  function districtMarkup(f){
   const selected=f.id===selectedId(),d=f.d,base=layers.elevation?elevationColor(d):(d.coastal?"#d5dfd0":"#dfe5d9");
