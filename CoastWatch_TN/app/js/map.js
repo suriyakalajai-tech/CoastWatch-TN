@@ -13,7 +13,7 @@ const CWMap=(()=>{
   const elevation=makeCanvas(w,h,ctx=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(land[y]?.[x]==="1"){ctx.fillStyle=colorElevation(Number(elev[y]?.[x]||0));ctx.fillRect(x,y,1.03,1.03);}});
   const inundation=makeCanvas(w,h,ctx=>{for(const id of wet){const [x,y]=id.split(",").map(Number);if(land[y]?.[x]!=="1")continue;const d=Math.max(0,Number(result.scenario_level_m)-Number(elev[y]?.[x]||0));ctx.fillStyle=depthColor(d);ctx.fillRect(x,y,1.03,1.03);}});
   const depth=makeCanvas(w,h,ctx=>{for(const id of wet){const [x,y]=id.split(",").map(Number);if(land[y]?.[x]!=="1")continue;const d=Math.max(0,Number(result.scenario_level_m)-Number(elev[y]?.[x]||0));ctx.fillStyle=depthColor(d);ctx.fillRect(x,y,1.03,1.03);}});
-  const coast=makeCanvas(w,h,ctx=>{ctx.strokeStyle="#f6e7bf";ctx.lineWidth=.75;ctx.beginPath();for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(land[y]?.[x]==="1"&&[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].some(([nx,ny])=>nx>=0&&ny>=0&&nx<w&&ny<h&&sea[ny]?.[nx]==="1")){ctx.moveTo(x+.5,y+.5);ctx.lineTo(x+1,y+.5);}ctx.stroke();});
+  const coast=makeCanvas(w,h,ctx=>{ctx.strokeStyle="#f6e7bf";ctx.lineWidth=.8;ctx.beginPath();for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(land[y]?.[x]==="1"){if(sea[y]?.[x-1]==="1"){ctx.moveTo(x,y);ctx.lineTo(x,y+1);}if(sea[y]?.[x+1]==="1"){ctx.moveTo(x+1,y);ctx.lineTo(x+1,y+1);}if(sea[y-1]?.[x]==="1"){ctx.moveTo(x,y);ctx.lineTo(x+1,y);}if(sea[y+1]?.[x]==="1"){ctx.moveTo(x,y+1);ctx.lineTo(x+1,y+1);}}ctx.stroke();});
   return{elevation,inundation,depth,coast,wet,land,elev,g,bounds:gridBounds(g)};
  }
  function removeOverlays(s){Object.values(s.rasters).forEach(x=>{if(x&&s.map.hasLayer(x))s.map.removeLayer(x);});s.rasters={};}
@@ -35,7 +35,7 @@ const CWMap=(()=>{
   addRaster(s,"coast",s.grid.coast,vis.coast?1:0);
   if(!vis.facilities&&s.map.hasLayer(s.facilities))s.map.removeLayer(s.facilities);else if(vis.facilities&&!s.map.hasLayer(s.facilities))s.facilities.addTo(s.map);
   renderFacilities(s,result);
-  s.boundaries.bringToFront();if(vis.facilities)s.facilities.bringToFront();
+  s.boundaries.eachLayer(layer=>layer.bringToFront?.());if(vis.facilities)s.facilities.eachLayer(layer=>layer.bringToFront?.());
   const n=result.connected_land_cells||0;
   s.status?.(n+" connected flooded land cells · "+Number(result.scenario_level_m).toFixed(1)+" m scenario");
  }
