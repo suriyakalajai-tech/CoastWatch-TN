@@ -313,13 +313,16 @@ def database_impact(level):
                 "data_type":"LOCAL DATABASE SIMULATION","model_method":"ILLUSTRATIVE BOUNDARY-ALIGNED GRID; NOT OBSERVED DEM DATA","district_grid_cells":totals[did],"inundated_grid_cells":counts[did]})
         conn.commit()
         coast=[r for r in results if r["coastal"]]
+        impacted=[r for r in results if r["affected_km2"]>0]
         wet_cells=[[x,y] for y in range(height) for x in range(width) if wet[y][x] and not sea[y][x]]
         return {"run_id":run_id,"data":results,"scenario_level_m":level,"connected_land_cells":len(wet_cells),
             "grid":{"width":width,"height":height,"bounds":{"min_lon":geo["min_lon"],"max_lon":geo["max_lon"],"min_lat":geo["min_lat"],"max_lat":geo["max_lat"]}},
             "wet_cells":wet_cells,
-            "summary":{"districts":len(results),"coastal_districts":len(coast),"affected_area_km2":round(sum(r["affected_km2"] for r in coast),2),
-                "exposed_population":sum(r["exposed_population"] for r in coast),"facilities_at_risk":sum(r["facilities_at_risk"] for r in coast),
-                "highest_impact":max(coast,key=lambda r:r["affected_km2"])["name"] if coast else None}}
+            "summary":{"districts":len(results),"coastal_districts":len(coast),"impacted_districts":len(impacted),
+                "affected_area_km2":round(sum(r["affected_km2"] for r in results),2),
+                "exposed_population":sum(r["exposed_population"] for r in results),
+                "facilities_at_risk":sum(r["facilities_at_risk"] for r in results),
+                "highest_impact":max(results,key=lambda r:r["affected_km2"])["name"] if impacted else None}}
 
 
 def now_iso():
