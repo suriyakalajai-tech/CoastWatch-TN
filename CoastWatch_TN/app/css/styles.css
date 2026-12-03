@@ -727,3 +727,89 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .cw-chart-wrap{width:100%;height:100%;min-height:0;overflow:hidden}
 .cw-chart-wrap svg{width:100%;height:calc(100% - 26px);min-height:0;display:block;overflow:hidden}
 @media(max-width:760px){.geo-depth-legend{grid-template-columns:1fr 1fr}.geo-panel-foot{line-height:1.5}}
+
+
+/* ============================================================
+   CoastWatch TN — shared professional layout refinements
+   ============================================================ */
+:root {
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 2px 8px rgba(15, 35, 55, .055);
+  --shadow-md: 0 8px 24px rgba(15, 35, 55, .10);
+}
+html { scroll-padding-top: 150px; }
+body { background: var(--bg); }
+.site-header { box-shadow: 0 2px 12px rgba(8, 35, 73, .14); }
+.header-top { min-height: 32px; padding: .42rem clamp(.85rem, 2.5vw, 2rem); letter-spacing: .015em; }
+.header-main { padding: .85rem clamp(.85rem, 2.5vw, 2rem); }
+.brand-logo { border-radius: 11px; }
+.main-nav {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 0 clamp(.45rem, 1.5vw, 1rem);
+}
+.main-nav::-webkit-scrollbar { display: none; }
+.main-nav a { flex: 0 0 auto; padding: .72rem .82rem; font-size: .82rem; }
+.page-wrap { max-width: 1400px; padding: clamp(1rem, 2.2vw, 2rem) clamp(.85rem, 2.2vw, 1.75rem) 3.25rem; }
+.page-header { margin-bottom: 1.35rem; }
+.page-header h2 { font-size: clamp(1.45rem, 2.2vw, 1.9rem); letter-spacing: -.025em; }
+.page-header .lead { max-width: 850px; line-height: 1.65; }
+.card {
+  border-radius: var(--radius);
+  padding: clamp(1rem, 1.8vw, 1.5rem);
+  box-shadow: var(--shadow);
+  transition: box-shadow .18s ease, border-color .18s ease;
+}
+.card h3 { letter-spacing: -.012em; }
+.grid-2, .grid-3, .grid-4 { min-width: 0; }
+.grid-2 > *, .grid-3 > *, .grid-4 > * { min-width: 0; }
+.btn, .theme-btn, .auth-btn, .icon-btn {
+  min-height: 38px;
+  border-radius: 8px;
+  transition: background-color .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid rgba(14, 145, 176, .42);
+  outline-offset: 2px;
+}
+.form-control, input[type="text"], input[type="email"], input[type="password"], input[type="number"], select, textarea {
+  border-radius: 8px;
+}
+.table-wrap { border-radius: 9px; }
+table { font-variant-numeric: tabular-nums; }
+th { letter-spacing: .045em; }
+td { line-height: 1.45; }
+.site-footer { padding: 1.2rem 1rem; }
+.map-container, .compare-map { border-radius: 12px; }
+@media (max-width: 900px) {
+  .header-main { align-items: flex-start; flex-wrap: wrap; }
+  .header-actions { margin-left: auto; }
+  .main-nav a { padding: .68rem .72rem; }
+}
+@media (max-width: 600px) {
+  html { scroll-padding-top: 110px; }
+  .header-top { font-size: .68rem; gap: .7rem; }
+  .header-top > span:last-child { text-align: right; }
+  .header-main { padding: .7rem .85rem; }
+  .brand { gap: .6rem; }
+  .brand-logo { width: 36px; height: 36px; font-size: .95rem; }
+  .brand-text h1 { font-size: 1.05rem; }
+  .brand-text p { max-width: 230px; font-size: .67rem; }
+  .header-actions { gap: .45rem; }
+  .theme-btn, .auth-btn { padding: .35rem .55rem; font-size: .76rem; }
+  .main-nav { gap: 0; }
+  .main-nav a { padding: .65rem .68rem; font-size: .76rem; }
+  .page-wrap { padding: 1rem .8rem 2.25rem; }
+  .card { margin-bottom: .9rem; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .map-container { height: 390px; }
+  th, td { padding: .55rem .62rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
