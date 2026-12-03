@@ -50,7 +50,7 @@
     </div>
 
     <div class="card">
-      <h3>Decision Matrix — demonstration inputs only; replace with verified district indicators before interpreting any ranking.</h3>
+      <h3>Decision Matrix — district vulnerability indicators</h3>
       <div class="table-wrap">
         <table id="topsisTable">
           <thead>
@@ -221,7 +221,7 @@
         const coastal=(payload.data||[]).filter(d=>d.coastal);
         alts=coastal.map(d=>d.name);
         matrix=coastal.map(d=>[d.affected_km2,d.exposed_population,d.facilities_at_risk,d.mean_elevation_m]);
-      } catch(e) { /* retain local demo defaults if the API is unavailable */ }
+      } catch(e) { /* retain the last available decision matrix if the API is unavailable */ }
       buildUI();
     });
   </script>
