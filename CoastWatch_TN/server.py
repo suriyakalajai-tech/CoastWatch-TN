@@ -686,12 +686,26 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/export/districts.csv":
             import csv, io
+            scenario=(qs.get("scenario") or ["1.0m"])[0]
+            if scenario=="custom":
+                try:
+                    level=float((qs.get("level") or [""])[0])
+                    if not math.isfinite(level) or level<=0 or level>10: raise ValueError()
+                except Exception:
+                    return self._json({"error":"Custom water level must be above 0 and at most 10 metres"},400)
+            elif scenario in SCENARIO_LEVELS:
+                level=float(scenario.replace("m",""))
+            else:
+                return self._json({"error":"Unsupported scenario"},400)
+            seed_geospatial_database()
+            scenario_result=database_impact(level)
             output=io.StringIO()
-            writer=csv.DictWriter(output,fieldnames=["id","name","coastal","affected_km2","exposed_population","facilities_at_risk","vulnerability_score","mean_elevation_m","risk_class","data_type"])
-            writer.writeheader()
-            for d in DISTRICT_REGISTRY:
-                writer.writerow({"id":d["id"],"name":d["name"],"coastal":d["coastal"],**{k:v for k,v in demo_district_result(d,1.0).items() if k in ("affected_km2","exposed_population","vulnerability_score","mean_elevation_m","risk_class","data_type")}})
-            return self._binary(output.getvalue().encode("utf-8-sig"),"text/csv; charset=utf-8","coastwatch_tn_district_registry.csv")
+            fields=["scenario_level_m","id","name","coastal","status","affected_km2","exposed_population","facilities_at_risk","vulnerability_score","mean_elevation_m","risk_class","data_type"]
+            writer=csv.DictWriter(output,fieldnames=fields);writer.writeheader()
+            for row in scenario_result["data"]:
+                writer.writerow({"scenario_level_m":level,**{k:row.get(k) for k in fields if k!="scenario_level_m"}})
+            filename=f"coastwatch_tn_{level:g}m_district_results.csv".replace(".","_")
+            return self._binary(output.getvalue().encode("utf-8-sig"),"text/csv; charset=utf-8",filename)
 
         if path == "/api/report.pdf":
             scenario=(qs.get("scenario") or ["1.0m"])[0]
@@ -703,6 +717,8 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
                 except Exception: return self._json({"error":"Custom level must be above 0 and at most 10 metres"},400)
             elif scenario not in SCENARIO_LEVELS: return self._json({"error":"Unsupported scenario"},400)
             try:
+                seed_geospatial_database()
+                scenario_result=database_impact(level)
                 from io import BytesIO
                 from reportlab.lib import colors
                 from reportlab.lib.pagesizes import A4
@@ -719,12 +735,11 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
                        Paragraph(f"Scenario: {scenario} sea-level-rise threshold",styles["Heading2"]),
                        Paragraph(f"Generated: {now_iso()}",styles["Normal"]),Spacer(1,5*mm),
                        Paragraph("Executive summary",styles["Heading2"]),
-                       Paragraph("This is a classroom simulation report. It includes all 38 Tamil Nadu districts and uses deterministic illustrative values to demonstrate scenario behaviour, charting and report generation. These are not measured GIS outputs or official hazard estimates.",styles["BodyText"]),
+                       Paragraph("Academic demonstration output for all 38 Tamil Nadu districts. The map uses connected four-neighbour flood-fill over a coarse synthetic coastal-gradient terrain grid. These are not measured GIS outputs, official hazard estimates or operational forecasts.",styles["BodyText"]),
                        Spacer(1,5*mm)]
                 table_data=[["District","Scope","Status","Area km²","Population*","Facilities*"]]
-                for d in DISTRICT_REGISTRY:
-                    x=demo_district_result(d, float(scenario.split("m")[0].replace(" (custom)","")))
-                    table_data.append([d["name"],"Coastal" if d["coastal"] else "Inland",x["status"],f'{x["affected_km2"]:.1f}',f'{x["exposed_population"]:,}',str(x["facilities_at_risk"])])
+                for x in scenario_result["data"]:
+                    table_data.append([x["name"],"Coastal" if x["coastal"] else "Inland",x["status"],f'{x["affected_km2"]:.2f}',f'{x["exposed_population"]:,}',str(x["facilities_at_risk"])])
                 table=Table(table_data,colWidths=[34*mm,20*mm,34*mm,22*mm,28*mm,24*mm],repeatRows=1)
                 table.setStyle(TableStyle([
                     ("BACKGROUND",(0,0),(-1,0),colors.HexColor("#123c78")),
@@ -734,7 +749,7 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
                     ("VALIGN",(0,0),(-1,-1),"MIDDLE"),("TOPPADDING",(0,0),(-1,-1),5),("BOTTOMPADDING",(0,0),(-1,-1),5)
                 ]))
                 story += [table,Spacer(1,5*mm),Paragraph("Interpretation and limitations",styles["Heading2"]),
-                    Paragraph("Affected area, population exposure, facilities-at-risk and vulnerability values in this report are synthetic demonstration values created to illustrate the workflow. Population and facility columns marked * are illustrative estimates. They must not be cited as measured, official or predictive results.",styles["BodyText"]),
+                    Paragraph("Affected area is aggregated from the connected raster cells. Population exposure and facility-at-risk counts use illustrative district profiles and representative placeholder assets. Terrain is a synthetic elevation proxy, not a surveyed DEM. These results must not be cited as measured, official or predictive values.",styles["BodyText"]),
                     Spacer(1,3*mm),Paragraph("Weather, marine, elevation and facility panels also use deterministic simulated values in Demo Mode. No external live API call is required for this classroom demonstration.",styles["BodyText"]),
                     Spacer(1,3*mm),Paragraph("Data directory: Government of Tamil Nadu district list. Locator coordinates are approximate reference points and must not be interpreted as official boundary geometry.",styles["BodyText"])]
                 def footer(canvas,doc):
