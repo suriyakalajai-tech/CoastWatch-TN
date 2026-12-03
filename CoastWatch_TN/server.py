@@ -7,7 +7,7 @@ Pure Python (standard library only). Run: python server.py
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, unquote
-import json, sqlite3, hashlib, secrets, time, mimetypes, os, re, math, urllib.request, urllib.parse, urllib.error, threading
+import json, sqlite3, hashlib, secrets, time, mimetypes, os, re, math, urllib.request, urllib.parse, urllib.error, threading, base64, gzip
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parent
@@ -112,6 +112,9 @@ CREATE TABLE IF NOT EXISTS scenario_district_results (
  district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
  affected_area_km2 REAL NOT NULL, exposed_population INTEGER NOT NULL, facilities_at_risk INTEGER NOT NULL,
  vulnerability_score REAL NOT NULL, risk_class TEXT NOT NULL, PRIMARY KEY(run_id,district_id)
+);
+CREATE TABLE IF NOT EXISTS district_boundaries (
+ district_name TEXT PRIMARY KEY, feature_json TEXT NOT NULL
 );""")
     return conn
 
@@ -161,7 +164,20 @@ def seed_geospatial_database():
                         (f"{loc['id']}-{idx}",district_id,f"{loc['district']} {titles[kind]}",kind,
                          loc["lat"]+(idx-2)*.012,loc["lon"]+(idx-2)*.014))
             conn.commit()
+        boundary_count=conn.execute("SELECT COUNT(*) FROM district_boundaries").fetchone()[0]
+        if boundary_count == 0:
+            boundary_file=APP / "data" / "tamil-nadu-districts.geojson.gz.b64"
+            if boundary_file.exists():
+                packed=base64.b64decode(boundary_file.read_text(encoding="ascii").strip())
+                boundary_geo=json.loads(gzip.decompress(packed).decode("utf-8"))
+                for feature in boundary_geo.get("features",[]):
+                    name=(feature.get("properties") or {}).get("name") or (feature.get("properties") or {}).get("dtname")
+                    if name:
+                        conn.execute("INSERT OR REPLACE INTO district_boundaries VALUES(?,?)",
+                                     (name,json.dumps(feature,separators=(",",":"))))
+                conn.commit()
         return {"database":str(GEO_DB.relative_to(ROOT)),"districts":conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],
+                "boundaries":conn.execute("SELECT COUNT(*) FROM district_boundaries").fetchone()[0],
                 "terrain_cells":conn.execute("SELECT COUNT(*) FROM terrain_cells").fetchone()[0],
                 "facilities":conn.execute("SELECT COUNT(*) FROM facility_assets").fetchone()[0]}
 
@@ -438,6 +454,15 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
                 return self._json({"user": {"id": user["id"], "username": user["username"],
                                             "email": user["email"], "role": user["role"]}})
             return self._json({"user": None})
+
+        if path == "/api/geospatial/boundaries":
+            seed_geospatial_database()
+            with geo_db() as conn:
+                rows=conn.execute("SELECT feature_json FROM district_boundaries ORDER BY district_name").fetchall()
+            features=[json.loads(row["feature_json"]) for row in rows]
+            return self._json({"type":"FeatureCollection","features":features,"count":len(features),
+                "source":"Bundled Tamil Nadu 38-district boundary asset; served from CoastWatch TN SQLite database",
+                "external_sources":False})
 
         if path == "/api/geospatial/bootstrap":
             seed_geospatial_database()
