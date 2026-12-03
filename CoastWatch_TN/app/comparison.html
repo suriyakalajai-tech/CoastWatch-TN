@@ -6,6 +6,15 @@
   <title>Comparison Dashboard | CoastWatch TN</title>
   <link rel="stylesheet" href="/css/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    .comparison-chart-wrap{position:relative;width:100%;height:430px;margin:1rem 0 2rem;clear:both}
+    .comparison-chart-wrap canvas{display:block;width:100%!important;height:100%!important}
+    .comparison-filter{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin:.5rem 0 0}
+    .comparison-filter label{font-size:.9rem;font-weight:600;color:var(--text-muted)}
+    .comparison-filter select{min-width:190px}
+    .comparison-table{margin-top:0;clear:both}
+    @media(max-width:700px){.comparison-chart-wrap{height:390px;margin-bottom:1.5rem}.comparison-table table{min-width:900px}}
+  </style>
 </head>
 <body>
   <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
@@ -49,10 +58,9 @@
 
     <div class="card">
       <h3>Affected Area across Scenarios</h3>
-      <div style="position:relative; height:340px; margin-bottom:1.25rem;">
-        <div class="form-group" style="display:flex;gap:1rem;flex-wrap:wrap"><label>Coverage <select id="districtFilter" class="form-control"><option value="all">All 38 districts</option><option value="coastal">Coastal (14)</option><option value="inland">Non-coastal (24)</option></select></label></div><canvas id="compChart"></canvas>
-      </div>
-      <div class="table-wrap">
+      <div class="comparison-filter form-group"><label for="districtFilter">Coverage</label><select id="districtFilter" class="form-control"><option value="all">All 38 districts</option><option value="coastal">Coastal (14)</option><option value="inland">Non-coastal (24)</option></select></div>
+      <div class="comparison-chart-wrap"><canvas id="compChart"></canvas></div>
+      <div class="table-wrap comparison-table">
         <table id="compTable">
           <thead>
             <tr>
@@ -95,7 +103,7 @@ let rows=[],chart=null;const $=id=>document.getElementById(id);
 async function loadComparison(){const r=await fetch("/api/impact?scenario=1.0m"),j=await r.json();rows=j.data||[];$("districtFilter").addEventListener("change",render);render();}
 async function render(){const f=$("districtFilter").value,filtered=rows.filter(d=>f==="all"||(f==="coastal"?d.coastal:!d.coastal));const all={};for(const sc of ["0.5m","1.0m","1.5m","2.0m"]){const j=await(await fetch(`/api/impact?scenario=${sc}`)).json();all[sc]=j.data||[];}
  const tbody=$("compTable").querySelector("tbody");tbody.innerHTML="";filtered.forEach(d=>{const vals=[d.name,d.coastal?"Coastal":"Inland",...Object.keys(all).map(sc=>(all[sc].find(x=>x.id===d.id)?.affected_km2||0).toFixed(1)),d.exposed_population.toLocaleString(),d.coastal?d.vulnerability_score+"/100":"—",d.risk_class];const tr=document.createElement("tr");vals.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tbody.appendChild(tr)});
- const coastal=filtered.filter(d=>d.coastal);if(chart)chart.destroy();chart=new Chart($("compChart"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:Object.keys(all).map((sc,i)=>({label:sc,data:coastal.map(d=>all[sc].find(x=>x.id===d.id)?.affected_km2||0),backgroundColor:["#3b82f6","#f59e0b","#ef4444","#8b5cf6"][i]}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"top"}},scales:{x:{ticks:{maxRotation:50,minRotation:35}},y:{beginAtZero:true,title:{display:true,text:"Simulated affected area (km²)"}}}}});
+ const coastal=filtered.filter(d=>d.coastal);if(chart)chart.destroy();chart=new Chart($("compChart"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:Object.keys(all).map((sc,i)=>({label:sc,data:coastal.map(d=>all[sc].find(x=>x.id===d.id)?.affected_km2||0),backgroundColor:["#3b82f6","#f59e0b","#ef4444","#8b5cf6"][i]}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:"top"}},layout:{padding:{bottom:18}},scales:{x:{ticks:{autoSkip:true,maxTicksLimit:14,maxRotation:45,minRotation:35}},y:{beginAtZero:true,title:{display:true,text:"Simulated affected area (km²)"}}}}});
 }
 document.addEventListener("DOMContentLoaded",loadComparison);
 </script>
