@@ -188,11 +188,11 @@ def _grid_geography(features,width=180,height=108):
     # The eastern and southern edges face the Bay of Bengal and Indian Ocean.
     # Add the Arabian Sea only beside the far-southern Kanyakumari coast; the
     # remaining western/northern exterior is a state boundary, not ocean.
-    arabian_coast_start=int(height*0.86)
+    arabian_coast_start=int(height*0.92)
     for y in range(height):
         for x in range(width):
             east_ocean=east_edge[y]>=0 and x>east_edge[y]
-            south_ocean=x>=int(width*0.12) and south_edge[x]>=0 and y>south_edge[x]
+            south_ocean=x>=int(width*0.28) and south_edge[x]>=0 and y>south_edge[x]
             west_ocean=y>=arabian_coast_start and x<west_edge[y]
             if not land[y][x] and (east_ocean or south_ocean or west_ocean):
                 sea[y][x]=True
@@ -296,10 +296,10 @@ def seed_geospatial_database():
                     (f"{loc['id']}-{idx}",did,f"{loc['district']} {titles[kind]}",kind,loc["lat"]+(idx-2)*.012,loc["lon"]+(idx-2)*.014))
         meta=conn.execute("SELECT value FROM geo_metadata WHERE key='terrain_model'").fetchone()
         n=conn.execute("SELECT COUNT(*) FROM terrain_cells").fetchone()[0]
-        if not meta or meta["value"]!="coast-distance-terrain-proxy-v4" or n!=width*height:
+        if not meta or meta["value"]!="coast-distance-terrain-proxy-v5" or n!=width*height:
             geo=_cached_grid_geography(features,width,height); cells=_build_geographic_terrain(geo,width,height); _TERRAIN_GRID_CACHE.clear()
             conn.execute("DELETE FROM terrain_cells"); conn.executemany("INSERT INTO terrain_cells VALUES(?,?,?,?)",cells)
-            conn.execute("""INSERT INTO geo_metadata VALUES('terrain_model','coast-distance-terrain-proxy-v4')
+            conn.execute("""INSERT INTO geo_metadata VALUES('terrain_model','coast-distance-terrain-proxy-v5')
                 ON CONFLICT(key) DO UPDATE SET value=excluded.value""")
         conn.commit()
         return {"database":str(GEO_DB.relative_to(ROOT)),"districts":conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],
@@ -347,7 +347,7 @@ def database_impact(level):
             x=int((asset["longitude"]-geo["min_lon"])/geo["dx"]); y=int((geo["max_lat"]-asset["latitude"])/geo["dy"])
             if 0<=x<width and 0<=y<height and wet[y][x]: facilities[asset["district_id"]]=facilities.get(asset["district_id"],0)+1
         run=conn.execute("INSERT INTO scenario_runs(water_level_m,created_at,model_version) VALUES(?,?,?)",
-            (level,now_iso(),"coast-connected-demo-3.1")); run_id=run.lastrowid; results=[]
+            (level,now_iso(),"coast-connected-demo-3.2")); run_id=run.lastrowid; results=[]
         for d in profiles:
             did=d["district_id"]; ratio=counts[did]/max(1,totals[did]); area=round(wetareas[did],2); pop=round(d["base_population"]*ratio)
             score=d["vulnerability_score"]
