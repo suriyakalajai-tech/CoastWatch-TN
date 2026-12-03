@@ -44,7 +44,7 @@ const CWMap = (() => {
     const ctx=canvas.getContext("2d",{alpha:true});
     const terrain=window.CWData?.terrain||[];
     const wetSet=new Set((scenario?.wet_cells||[]).map(c=>Array.isArray(c)?c[1]*W+c[0]:c.cell_y*W+c.cell_x));
-    const simulated=scenario?.wet?null:window.CWData?.simulate?.(activeLevel)?.wet;
+    const simulated=wetSet.size?null:window.CWData?.simulate?.(activeLevel)?.wet;
     const wetAt=(x,y)=>wetSet.size?wetSet.has(y*W+x):!!simulated?.[y]?.[x];
     // Clip the raster to the real district boundary so the overlay never paints the sea or outside Tamil Nadu.
     if(geojson){
@@ -131,9 +131,9 @@ const CWMap = (() => {
     return state.map;
   }
   function renderScenario(state,result){
+    refreshRaster(state,"elevation",result);
     refreshRaster(state,"inundation",result);
     refreshRaster(state,"depth",result);
-    refreshRaster(state,"elevation",result);
     state.layers.districts.bringToFront();
     state.layers.infrastructure.bringToFront();
     state.layers.coastline.bringToFront();
