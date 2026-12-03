@@ -33,11 +33,22 @@ window.CWData=(()=>{
    const out={level,wet,rows,totalArea:+rows.reduce((a,r)=>a+r.affected_km2,0).toFixed(1),population:rows.reduce((a,r)=>a+r.exposed_population,0),facilities:rows.reduce((a,r)=>a+r.facilities_at_risk,0),landWetCells:landWet};cache.set(key,out);return out;
  }
  let baseCounts=null;function simulateBaseCounts(){if(baseCounts)return baseCounts;const wet=Array.from({length:H},()=>Array(W).fill(false)),q=[];for(let y=0;y<H;y++){const coastX=132+Math.round(3*Math.sin(y/12)+2*Math.sin(y/5));for(let x=coastX;x<W;x++)wet[y][x]=true;const sx=coastX-1;if(sx>=0&&terrain[y][sx]<=1){wet[y][sx]=true;q.push([sx,y]);}}let h=0;while(h<q.length){const[x,y]=q[h++];for(const[nx,ny]of[[x-1,y],[x+1,y],[x,y-1],[x,y+1]])if(nx>=0&&nx<W&&ny>=0&&ny<H&&!wet[ny][nx]&&terrain[ny][nx]<=1){wet[ny][nx]=true;q.push([nx,ny]);}}baseCounts=Array(coastal.length).fill(0);for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(wet[y][x]&&x<132+Math.round(3*Math.sin(y/12)+2*Math.sin(y/5)))baseCounts[Math.min(coastal.length-1,Math.floor(y/H*coastal.length))]++;return baseCounts;}
- function rows(level){const out=simulate(level).rows;out.level=Number(level)||1;return out;}
+ function rows(level){const key=(Number(level)||1).toFixed(2),cached=scenarioCache.get(key);const out=(cached?.data||simulate(level).rows).map(r=>({...r}));out.level=Number(level)||1;return out;}
  function conditions(id){const i=Math.max(0,locations.findIndex(x=>x.id===id)),seedN=i+1,loc=locations[i]||locations[1],temp=28.4+(seedN%5)*.7,wind=11+(seedN*3)%13,wave=+(0.6+(seedN%7)*.17).toFixed(2),hours=Array.from({length:24},(_,h)=>({hour:String(h).padStart(2,"0")+":00",wave:+Math.max(.2,wave+Math.sin(h/3)*.22).toFixed(2),wind:+Math.max(4,wind+Math.cos(h/4)*3).toFixed(1)}));return{loc,temp,wind,wave,humidity:66+(seedN*7)%22,rain:+(seedN%4*.4).toFixed(1),hours,pressure:1007+(seedN%7),gust:wind+7,period:6+(seedN%5)*.7,direction:90+(seedN*17)%100,sst:27.5+(seedN%4)*.6,seaLevel:+(-.04+(seedN%6)*.04).toFixed(2),current:+(.3+(seedN%8)*.11).toFixed(1),currentDirection:70+(seedN*13)%110,elevation:+(1.4+(seedN*1.31)%6.5).toFixed(1)};}
  function facilityRows(id,category){const loc=locations.find(x=>x.id===id)||locations[1],i=locations.indexOf(loc);return facilities.filter(f=>f.zone===i&&(!category||category==="all"||f.type===category));}
- let lastDatabaseScenario=null;
- const loadScenario=level=>fetch("/api/impact?scenario=custom&level="+encodeURIComponent(Number(level)),{headers:{"Accept":"application/json"}}).then(r=>{if(!r.ok)throw new Error("Scenario calculation failed");return r.json();}).then(result=>(lastDatabaseScenario=result,result));
+ let lastDatabaseScenario=null,activeScenarioRequest=null;
+ const scenarioCache=new Map();
+ const loadScenario=level=>{
+   const numeric=Number(level),key=numeric.toFixed(2);
+   if(scenarioCache.has(key))return Promise.resolve(scenarioCache.get(key));
+   if(activeScenarioRequest)activeScenarioRequest.abort();
+   const controller=new AbortController();activeScenarioRequest=controller;
+   return fetch("/api/impact?scenario=custom&level="+encodeURIComponent(numeric),{
+     headers:{"Accept":"application/json"},signal:controller.signal
+   }).then(r=>{if(!r.ok)throw new Error("Scenario calculation failed ("+r.status+")");return r.json();})
+    .then(result=>{scenarioCache.set(key,result);lastDatabaseScenario=result;return result;})
+    .finally(()=>{if(activeScenarioRequest===controller)activeScenarioRequest=null;});
+ };
  const ready=fetch("/api/geospatial/bootstrap",{headers:{"Accept":"application/json"}}).then(r=>{if(!r.ok)throw new Error("Local geospatial database unavailable");return r.json();}).then(data=>{
    const fromDb=data.districts.map(d=>({id:d.district_id,name:d.name,coastal:!!d.coastal,baseArea:d.base_area_km2,basePop:d.base_population,vulnerability:d.vulnerability_score,elevation:d.reference_elevation_m,facilities:data.facilities.filter(a=>a.district_id===d.district_id).length,risk:d.vulnerability_score>=82?"Very High":d.vulnerability_score>=72?"High":d.vulnerability_score>=58?"Moderate":"Low"}));
    districts.splice(0,districts.length,...fromDb);coastal.splice(0,coastal.length,...fromDb.filter(d=>d.coastal));

@@ -31,7 +31,7 @@
       
       
       <a href="/scenario.html">Scenario Modelling</a>
-      <a href="/map.html">Interactive Map</a><a href="/live.html">Live Coastal Data</a>
+      <a href="/map.html">Interactive Map</a><a href="/live.html">Coastal Conditions</a>
       <a href="/ahp.html">Vulnerability (AHP)</a>
       <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
       <a href="/comparison.html">Comparison</a>
@@ -83,7 +83,7 @@
           <tbody>
             <tr>
               <td><strong>Data Layer</strong></td>
-              <td>DEM / Elevation, Coastline, Land-use, Population, Infrastructure</td>
+              <td>Bundled district boundaries, synthetic terrain proxy, illustrative population and facility indicators</td>
               <td>Input geospatial & socio-economic datasets</td>
             </tr>
             <tr>
@@ -109,35 +109,35 @@
     <div class="grid-3">
       <div class="card">
         <h3>Module 1 – Scenario Modelling</h3>
-        <p><strong>Method:</strong> DEM-Based Elevation Threshold Analysis + Spatial Connectivity Filtering</p>
+        <p><strong>Method:</strong> Connected-cell coastal inundation over a synthetic elevation-gradient surface</p>
         <ul>
-          <li>Collect & preprocess DEM, coastline and geographical datasets</li>
+          <li>Load bundled Tamil Nadu district boundaries and the local illustrative terrain grid</li>
           <li>Configure multiple SLR scenarios (0.5 m – 2.0 m)</li>
-          <li>Apply elevation threshold to identify low-lying areas</li>
+          <li>Apply the selected water-level threshold to modelled terrain cells</li>
           <li>Filter for coastal-connected inundation zones</li>
           <li>Generate comparative inundation maps & affected area estimates</li>
         </ul>
       </div>
       <div class="card">
         <h3>Module 2 – Vulnerability (AHP)</h3>
-        <p><strong>Method:</strong> Analytic Hierarchy Process + GIS Weighted Overlay</p>
+        <p><strong>Method:</strong> Analytic Hierarchy Process (AHP) pairwise weighting and consistency validation</p>
         <ul>
-          <li>Integrate inundation maps with land-use, population & infrastructure</li>
+          <li>Review the four shared impact indicators: affected area, population exposure, facilities at risk and low elevation</li>
           <li>Identify exposed settlements and assets</li>
           <li>Select vulnerability parameters and derive weights via AHP</li>
-          <li>Perform weighted overlay to classify vulnerability levels</li>
-          <li>Generate vulnerability maps & exposure statistics</li>
+          <li>Calculate criterion weights and consistency ratio; reuse the weights in TOPSIS</li>
+          <li>Save and inspect the relative importance of the four criteria</li>
         </ul>
       </div>
       <div class="card">
         <h3>Module 3 – Risk Prioritization</h3>
-        <p><strong>Method:</strong> Multi-Criteria Decision Analysis (MCDA) + TOPSIS</p>
+        <p><strong>Method:</strong> Multi-Criteria Decision Analysis (MCDA) using TOPSIS</p>
         <ul>
-          <li>Integrate vulnerability classes and exposure indicators</li>
+          <li>Build the decision matrix from the same backend scenario results used by the map</li>
           <li>Construct decision matrix for coastal locations</li>
           <li>Normalize values and apply criteria weights</li>
           <li>Compute TOPSIS closeness scores and ranking</li>
-          <li>Identify high-priority regions & planning recommendations</li>
+          <li>Rank the 14 coastal districts by their relative indicator profile and selected weights</li>
         </ul>
       </div>
     </div>
@@ -168,7 +168,7 @@
     <div class="card">
       <h3>Conclusion</h3>
       <p>
-        The proposed system provides a GIS-based approach to analyse potential coastal inundation along the Tamil Nadu coastline under different sea-level-rise scenarios.
+        The academic demonstration provides an interactive GIS-style view of connected coastal inundation scenarios using bundled district boundaries and a synthetic terrain proxy.
         It combines geospatial data and elevation-based modelling to identify potentially affected coastal regions.
         AHP and GIS Weighted Overlay help assess coastal vulnerability and population/infrastructure exposure.
         TOPSIS-based ranking helps prioritize vulnerable locations for informed coastal planning.

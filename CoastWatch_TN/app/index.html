@@ -34,7 +34,7 @@
       
       <a href="/scenario.html">Scenario Modelling</a>
       <a href="/map.html">Interactive Map</a>
-      <a href="/live.html">Live Coastal Data</a>
+      <a href="/live.html">Coastal Conditions Simulation</a>
       <a href="/ahp.html">Vulnerability (AHP)</a>
       <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
       <a href="/comparison.html">Comparison</a>
@@ -43,11 +43,23 @@
   </header>
 
   <main class="page-wrap">
-    <div class="page-header">
-      <div class="breadcrumb">Home</div>
-      <h2>Tamil Nadu Coastal Risk Dashboard</h2>
-      <p class="lead">A geospatial workspace for exploring coastal exposure, sea-level-rise scenarios and multi-criteria risk prioritisation across Tamil Nadu.</p>
-    </div>
+    <section class="home-hero" aria-labelledby="homeHeroTitle">
+      <div class="home-hero-copy">
+        <div class="home-hero-eyebrow">COASTAL INUNDATION DECISION SUPPORT · ACADEMIC DEMO</div>
+        <h2 id="homeHeroTitle">Explore how rising sea levels could affect Tamil Nadu’s coast.</h2>
+        <p>Compare connected coastal inundation scenarios, inspect terrain and relative water depth, and review district-level impact indicators in one workspace.</p>
+        <div class="home-hero-actions">
+          <a href="/map.html" class="btn">Open Interactive Map</a>
+          <a href="/scenario.html" class="btn btn-outline">Explore Scenarios</a>
+        </div>
+      </div>
+      <div class="home-hero-facts">
+        <div><strong>38</strong><span>districts represented</span></div>
+        <div><strong>14</strong><span>coastal districts assessed</span></div>
+        <div><strong>5</strong><span>interactive GIS layers</span></div>
+      </div>
+    </section>
+    <p class="home-data-note">Demonstration model: the terrain surface and exposure indicators are illustrative inputs, not a surveyed DEM or official hazard forecast.</p>
 
     <div class="grid-4 mb-2">
       <div class="card stat-card">
@@ -118,12 +130,12 @@
           <div id="homeMap" style="width:100%;height:100%;"></div>
         </div>
         <a href="/map.html" class="btn btn-sm btn-outline mt-1">Full Interactive Map →</a>
-        <a href="/live.html" class="btn btn-sm mt-1">Open Live Coastal Data →</a>
+        <a href="/live.html" class="btn btn-sm mt-1">Open Coastal Conditions →</a>
       </div>
       <div class="card">
         <h3>Key Functionalities</h3>
         <ul>
-          <li><strong>Live scenario switching</strong> – charts & stats update instantly</li>
+          <li><strong>Scenario switching</strong> – charts & stats update instantly</li>
           <li><strong>Interactive map</strong> – toggle inundation layers</li>
           <li><strong>Coastal intelligence</strong> – weather, marine conditions, point elevation and public facilities</li>
           <li><strong>AHP calculator</strong> – real weights + consistency ratio</li>
@@ -143,7 +155,7 @@
         <div><div class="text-muted">Wave height</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveWave">—</div></div>
         <div><div class="text-muted">Sea surface temperature</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveSST">—</div></div>
       </div>
-      <p class="text-muted mt-1" style="font-size:.8rem">Latest Chennai coastal snapshot. <a href="/live.html">Open Live Coastal Intelligence for all 14 coastal reference locations →</a></p>
+      <p class="text-muted mt-1" style="font-size:.8rem">Illustrative Chennai coastal snapshot. <a href="/live.html">Open Coastal Conditions Explorer for all 14 coastal reference locations →</a></p>
     </div>
   </main>
 
@@ -156,8 +168,27 @@
   <script src="/js/theme.js"></script>
   <script src="/js/map.js"></script>
   <script>
-let currentSc="1.0m",barChart=null,doughnutChart=null;const $=id=>document.getElementById(id);function setScenario(sc){currentSc=sc;const level=parseFloat(sc);const all=CWData.rows(level),coastal=all.filter(d=>d.coastal);document.querySelectorAll("#homeChips .scenario-chip").forEach(c=>c.classList.toggle("active",c.dataset.sc===sc));const total=coastal.reduce((a,d)=>a+d.affected_km2,0),top=[...coastal].sort((a,b)=>b.affected_km2-a.affected_km2)[0];$("statArea").textContent=total.toFixed(1);$("statTop").textContent=top.name;$("statScenario").textContent=sc.replace("m"," m");if(barChart)barChart.destroy();if(doughnutChart)doughnutChart.destroy();barChart=new Chart($("barChart"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:[{label:"Affected km²",data:coastal.map(d=>d.affected_km2),backgroundColor:"#168b91"}]},options:{}});doughnutChart=new Chart($("doughnutChart"),{type:"doughnut",data:{labels:coastal.map(d=>d.name),datasets:[{data:coastal.map(d=>d.affected_km2)}]},options:{}});if(window.CWMap)CWMap.showScenario(sc);}
-document.addEventListener("DOMContentLoaded",async()=>{await CWData.ready;await CWMap.init("homeMap");$("homeChips").addEventListener("click",e=>{if(e.target.classList.contains("scenario-chip"))setScenario(e.target.dataset.sc);});setScenario("1.0m");const c=CWData.conditions("chennai");$("homeLiveTemp").textContent=c.temp+" °C";$("homeLiveWind").textContent=c.wind+" km/h";$("homeLiveWave").textContent=c.wave+" m";$("homeLiveSST").textContent=c.sst+" °C";$("homeLiveStatus").textContent="LOCAL SIMULATION";});
+let currentSc="1.0m",barChart=null,doughnutChart=null,homeScenarioSeq=0;const $=id=>document.getElementById(id);
+async function setScenario(sc){
+ const level=parseFloat(sc),id=++homeScenarioSeq;currentSc=level.toFixed(1)+"m";
+ $("statArea").textContent="…";$("statTop").textContent="Calculating";
+ try{
+  const result=await CWMap.showScenario(level);if(id!==homeScenarioSeq)return;
+  const coastal=(result.data||[]).filter(d=>d.coastal);
+  document.querySelectorAll("#homeChips .scenario-chip").forEach(c=>c.classList.toggle("active",parseFloat(c.dataset.sc)===level));
+  const total=coastal.reduce((a,d)=>a+Number(d.affected_km2||0),0),top=[...coastal].sort((a,b)=>b.affected_km2-a.affected_km2)[0];
+  $("statArea").textContent=total.toFixed(2);$("statTop").textContent=top?.name||"—";$("statScenario").textContent=level.toFixed(1)+" m";
+  if(barChart)barChart.destroy();if(doughnutChart)doughnutChart.destroy();
+  barChart=new Chart($("barChart"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:[{label:"Affected km²",data:coastal.map(d=>Number(d.affected_km2||0)),backgroundColor:"#168b91"}]},options:{responsive:true}});
+  doughnutChart=new Chart($("doughnutChart"),{type:"doughnut",data:{labels:coastal.map(d=>d.name),datasets:[{data:coastal.map(d=>Number(d.affected_km2||0))}]},options:{responsive:true}});
+ }catch(err){if(id===homeScenarioSeq){$("statArea").textContent="Unavailable";$("statTop").textContent="—";}}
+}
+document.addEventListener("DOMContentLoaded",async()=>{
+ await CWData.ready;await CWMap.init("homeMap",{visibility:{facilities:false}});
+ $("homeChips").addEventListener("click",e=>{const chip=e.target.closest(".scenario-chip");if(chip)setScenario(chip.dataset.sc);});
+ await setScenario("1.0m");
+ const c=CWData.conditions("chennai");$("homeLiveTemp").textContent=c.temp+" °C";$("homeLiveWind").textContent=c.wind+" km/h";$("homeLiveWave").textContent=c.wave+" m";$("homeLiveSST").textContent=c.sst+" °C";$("homeLiveStatus").textContent="LOCAL SIMULATION · NOT LIVE OBSERVATIONS";
+});
 </script>
 </body>
 </html>

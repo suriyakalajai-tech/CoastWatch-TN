@@ -1,6 +1,7 @@
 /* Theme + Auth helpers */
 (function () {
   const THEME_KEY = "cw_theme";
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 
   function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
@@ -10,7 +11,8 @@
   }
 
   function initTheme() {
-    const saved = localStorage.getItem(THEME_KEY) || "light";
+    let saved = "light";
+    try { saved = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light"; } catch (e) {}
     applyTheme(saved);
   }
 
@@ -28,7 +30,7 @@
       if (!el) return data.user;
       if (data.user) {
         el.innerHTML = `
-          <span class="user-chip">👤 ${data.user.username}${data.user.role === "admin" ? " (Admin)" : ""}</span>
+          <span class="user-chip">👤 ${escapeHtml(data.user.username)}${data.user.role === "admin" ? " (Admin)" : ""}</span>
           ${data.user.role === "admin" ? '<a href="/admin.html" class="auth-btn">Admin</a>' : ""}
           <button class="auth-btn" onclick="window.CW.logout()">Logout</button>
         `;

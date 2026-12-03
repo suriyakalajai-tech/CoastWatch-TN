@@ -182,16 +182,28 @@ def _grid_geography(features,width=180,height=108):
                 if bx0<=lon<=bx1 and by0<=lat<=by1 and _feature_contains(f,lon,lat):
                     owner[y][x]=did; land[y][x]=True; break
     east_edge=[max((x for x in range(width) if land[y][x]),default=-1) for y in range(height)]
+    west_edge=[min((x for x in range(width) if land[y][x]),default=width) for y in range(height)]
     south_edge=[max((y for y in range(height) if land[y][x]),default=-1) for x in range(width)]
     sea=[[False]*width for _ in range(height)]
+    # The eastern and southern edges face the Bay of Bengal and Indian Ocean.
+    # Add the Arabian Sea only beside the far-southern Kanyakumari coast; the
+    # remaining western/northern exterior is a state boundary, not ocean.
+    arabian_coast_start=int(height*0.92)
     for y in range(height):
         for x in range(width):
-            if not land[y][x] and ((east_edge[y]>=0 and x>east_edge[y]) or (south_edge[x]>=0 and y>south_edge[x])):
+            east_ocean=east_edge[y]>=0 and x>east_edge[y]
+            south_ocean=x>=int(width*0.28) and south_edge[x]>=0 and y>south_edge[x]
+            west_ocean=y>=arabian_coast_start and x<west_edge[y]
+            if not land[y][x] and (east_ocean or south_ocean or west_ocean):
                 sea[y][x]=True
     return {"min_lon":minlon,"max_lon":maxlon,"min_lat":minlat,"max_lat":maxlat,"dx":dx,"dy":dy,"owner":owner,"land":land,"sea":sea}
 
 _GEO_GRID_CACHE={}
 _TERRAIN_GRID_CACHE={}
+# Scenario rasters are deterministic for a given water level. Reuse the full
+# payload during slider interaction instead of repeating flood-fill + SQL writes.
+_IMPACT_RESULT_CACHE={}
+_IMPACT_RESULT_CACHE_LOCK=threading.Lock()
 def _cached_grid_geography(features,width,height):
     key=(width,height)
     if key not in _GEO_GRID_CACHE:
@@ -284,10 +296,10 @@ def seed_geospatial_database():
                     (f"{loc['id']}-{idx}",did,f"{loc['district']} {titles[kind]}",kind,loc["lat"]+(idx-2)*.012,loc["lon"]+(idx-2)*.014))
         meta=conn.execute("SELECT value FROM geo_metadata WHERE key='terrain_model'").fetchone()
         n=conn.execute("SELECT COUNT(*) FROM terrain_cells").fetchone()[0]
-        if not meta or meta["value"]!="coast-distance-terrain-proxy-v3" or n!=width*height:
+        if not meta or meta["value"]!="coast-distance-terrain-proxy-v5" or n!=width*height:
             geo=_cached_grid_geography(features,width,height); cells=_build_geographic_terrain(geo,width,height); _TERRAIN_GRID_CACHE.clear()
             conn.execute("DELETE FROM terrain_cells"); conn.executemany("INSERT INTO terrain_cells VALUES(?,?,?,?)",cells)
-            conn.execute("""INSERT INTO geo_metadata VALUES('terrain_model','coast-distance-terrain-proxy-v3')
+            conn.execute("""INSERT INTO geo_metadata VALUES('terrain_model','coast-distance-terrain-proxy-v5')
                 ON CONFLICT(key) DO UPDATE SET value=excluded.value""")
         conn.commit()
         return {"database":str(GEO_DB.relative_to(ROOT)),"districts":conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],
@@ -297,24 +309,34 @@ def seed_geospatial_database():
 
 def database_impact(level):
     """Flood-fill the boundary-aligned illustrative raster and aggregate by actual district polygons."""
+    cache_key=round(float(level),2)
+    with _IMPACT_RESULT_CACHE_LOCK:
+        cached=_IMPACT_RESULT_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
     from collections import deque
     width,height=180,108
     with geo_db() as conn:
         profiles=[dict(r) for r in conn.execute("SELECT * FROM geo_districts ORDER BY name")]
         geo=_cached_grid_geography(_load_boundary_features(conn),width,height)
         terrain,sea=_cached_terrain_grid(conn,width,height)
-        # Only the eastern and southern exterior of the state is ocean; western/northern land borders stay dry.
+        # Flood extent is scoped to the 14 designated coastal districts. This
+        # prevents legacy boundary geometry for inland districts (notably the
+        # Kancheepuram split) from being misread as a coastal flood corridor.
+        coastal_ids={d["district_id"] for d in profiles if d["coastal"]}
+        coastal_land=[[bool(geo["land"][y][x] and geo["owner"][y][x] in coastal_ids)
+                       for x in range(width)] for y in range(height)]
         wet=[row[:] for row in sea]; q=deque()
         for y in range(height):
             for x in range(width):
-                if not sea[y][x] and terrain[y][x]<=level and any(
+                if coastal_land[y][x] and terrain[y][x]<=level and any(
                     0<=nx<width and 0<=ny<height and sea[ny][nx]
                     for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
                     wet[y][x]=True; q.append((x,y))
         while q:
             x,y=q.popleft()
             for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
-                if 0<=nx<width and 0<=ny<height and not wet[ny][nx] and geo["land"][ny][nx] and terrain[ny][nx]<=level:
+                if 0<=nx<width and 0<=ny<height and not wet[ny][nx] and coastal_land[ny][nx] and terrain[ny][nx]<=level:
                     wet[ny][nx]=True; q.append((nx,ny))
         totals={d["district_id"]:0 for d in profiles}; counts=totals.copy(); areas={d["district_id"]:0.0 for d in profiles}; wetareas=areas.copy()
         for y in range(height):
@@ -330,7 +352,7 @@ def database_impact(level):
             x=int((asset["longitude"]-geo["min_lon"])/geo["dx"]); y=int((geo["max_lat"]-asset["latitude"])/geo["dy"])
             if 0<=x<width and 0<=y<height and wet[y][x]: facilities[asset["district_id"]]=facilities.get(asset["district_id"],0)+1
         run=conn.execute("INSERT INTO scenario_runs(water_level_m,created_at,model_version) VALUES(?,?,?)",
-            (level,now_iso(),"coast-connected-demo-3.0")); run_id=run.lastrowid; results=[]
+            (level,now_iso(),"coast-connected-demo-3.3")); run_id=run.lastrowid; results=[]
         for d in profiles:
             did=d["district_id"]; ratio=counts[did]/max(1,totals[did]); area=round(wetareas[did],2); pop=round(d["base_population"]*ratio)
             score=d["vulnerability_score"]
@@ -346,18 +368,24 @@ def database_impact(level):
         coast=[r for r in results if r["coastal"]]
         impacted=[r for r in results if r["affected_km2"]>0]
         wet_cells=[[x,y] for y in range(height) for x in range(width) if wet[y][x] and not sea[y][x]]
-        return {"run_id":run_id,"data":results,"scenario_level_m":level,"connected_land_cells":len(wet_cells),
+        payload={"run_id":run_id,"data":results,"scenario_level_m":level,"connected_land_cells":len(wet_cells),
             "grid":{"width":width,"height":height,"bounds":{"min_lon":geo["min_lon"],"max_lon":geo["max_lon"],"min_lat":geo["min_lat"],"max_lat":geo["max_lat"]}},
             "wet_cells":wet_cells,
             "land_mask":["".join("1" if v else "0" for v in row) for row in geo["land"]],
+            "coastal_mask":["".join("1" if v else "0" for v in row) for row in coastal_land],
             "sea_mask":["".join("1" if v else "0" for v in row) for row in sea],
             "terrain_grid":[[round(v,3) for v in row] for row in terrain],
-            "model_method":"Connected 4-neighbour inundation on a coarse illustrative coastal-gradient grid; not an observed DEM or engineering flood model.",
+            "model_method":"Connected 4-neighbour inundation restricted to designated coastal districts on a coarse illustrative terrain proxy; not an observed DEM or engineering flood model.",
             "summary":{"districts":len(results),"coastal_districts":len(coast),"impacted_districts":len(impacted),
                 "affected_area_km2":round(sum(r["affected_km2"] for r in results),2),
                 "exposed_population":sum(r["exposed_population"] for r in results),
                 "facilities_at_risk":sum(r["facilities_at_risk"] for r in results),
                 "highest_impact":max(results,key=lambda r:r["affected_km2"])["name"] if impacted else None}}
+        with _IMPACT_RESULT_CACHE_LOCK:
+            _IMPACT_RESULT_CACHE[cache_key]=payload
+            while len(_IMPACT_RESULT_CACHE)>20:
+                _IMPACT_RESULT_CACHE.pop(next(iter(_IMPACT_RESULT_CACHE)))
+        return payload
 
 
 def now_iso():
@@ -664,12 +692,26 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
 
         if path == "/api/export/districts.csv":
             import csv, io
+            scenario=(qs.get("scenario") or ["1.0m"])[0]
+            if scenario=="custom":
+                try:
+                    level=float((qs.get("level") or [""])[0])
+                    if not math.isfinite(level) or level<=0 or level>10: raise ValueError()
+                except Exception:
+                    return self._json({"error":"Custom water level must be above 0 and at most 10 metres"},400)
+            elif scenario in SCENARIO_LEVELS:
+                level=float(scenario.replace("m",""))
+            else:
+                return self._json({"error":"Unsupported scenario"},400)
+            seed_geospatial_database()
+            scenario_result=database_impact(level)
             output=io.StringIO()
-            writer=csv.DictWriter(output,fieldnames=["id","name","coastal","affected_km2","exposed_population","facilities_at_risk","vulnerability_score","mean_elevation_m","risk_class","data_type"])
-            writer.writeheader()
-            for d in DISTRICT_REGISTRY:
-                writer.writerow({"id":d["id"],"name":d["name"],"coastal":d["coastal"],**{k:v for k,v in demo_district_result(d,1.0).items() if k in ("affected_km2","exposed_population","vulnerability_score","mean_elevation_m","risk_class","data_type")}})
-            return self._binary(output.getvalue().encode("utf-8-sig"),"text/csv; charset=utf-8","coastwatch_tn_district_registry.csv")
+            fields=["scenario_level_m","id","name","coastal","status","affected_km2","exposed_population","facilities_at_risk","vulnerability_score","mean_elevation_m","risk_class","data_type"]
+            writer=csv.DictWriter(output,fieldnames=fields);writer.writeheader()
+            for row in scenario_result["data"]:
+                writer.writerow({"scenario_level_m":level,**{k:row.get(k) for k in fields if k!="scenario_level_m"}})
+            filename=f"coastwatch_tn_{level:g}m_district_results.csv".replace(".","_")
+            return self._binary(output.getvalue().encode("utf-8-sig"),"text/csv; charset=utf-8",filename)
 
         if path == "/api/report.pdf":
             scenario=(qs.get("scenario") or ["1.0m"])[0]
@@ -680,7 +722,11 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
                     scenario=f"{level:g}m (custom)"
                 except Exception: return self._json({"error":"Custom level must be above 0 and at most 10 metres"},400)
             elif scenario not in SCENARIO_LEVELS: return self._json({"error":"Unsupported scenario"},400)
+            else:
+                level=float(scenario.replace("m",""))
             try:
+                seed_geospatial_database()
+                scenario_result=database_impact(level)
                 from io import BytesIO
                 from reportlab.lib import colors
                 from reportlab.lib.pagesizes import A4
@@ -697,12 +743,11 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
                        Paragraph(f"Scenario: {scenario} sea-level-rise threshold",styles["Heading2"]),
                        Paragraph(f"Generated: {now_iso()}",styles["Normal"]),Spacer(1,5*mm),
                        Paragraph("Executive summary",styles["Heading2"]),
-                       Paragraph("This is a classroom simulation report. It includes all 38 Tamil Nadu districts and uses deterministic illustrative values to demonstrate scenario behaviour, charting and report generation. These are not measured GIS outputs or official hazard estimates.",styles["BodyText"]),
+                       Paragraph("Academic demonstration output for all 38 Tamil Nadu districts. The map uses connected four-neighbour flood-fill over a coarse synthetic coastal-gradient terrain grid. These are not measured GIS outputs, official hazard estimates or operational forecasts.",styles["BodyText"]),
                        Spacer(1,5*mm)]
                 table_data=[["District","Scope","Status","Area km²","Population*","Facilities*"]]
-                for d in DISTRICT_REGISTRY:
-                    x=demo_district_result(d, float(scenario.split("m")[0].replace(" (custom)","")))
-                    table_data.append([d["name"],"Coastal" if d["coastal"] else "Inland",x["status"],f'{x["affected_km2"]:.1f}',f'{x["exposed_population"]:,}',str(x["facilities_at_risk"])])
+                for x in scenario_result["data"]:
+                    table_data.append([x["name"],"Coastal" if x["coastal"] else "Inland",x["status"],f'{x["affected_km2"]:.2f}',f'{x["exposed_population"]:,}',str(x["facilities_at_risk"])])
                 table=Table(table_data,colWidths=[34*mm,20*mm,34*mm,22*mm,28*mm,24*mm],repeatRows=1)
                 table.setStyle(TableStyle([
                     ("BACKGROUND",(0,0),(-1,0),colors.HexColor("#123c78")),
@@ -712,7 +757,7 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
                     ("VALIGN",(0,0),(-1,-1),"MIDDLE"),("TOPPADDING",(0,0),(-1,-1),5),("BOTTOMPADDING",(0,0),(-1,-1),5)
                 ]))
                 story += [table,Spacer(1,5*mm),Paragraph("Interpretation and limitations",styles["Heading2"]),
-                    Paragraph("Affected area, population exposure, facilities-at-risk and vulnerability values in this report are synthetic demonstration values created to illustrate the workflow. Population and facility columns marked * are illustrative estimates. They must not be cited as measured, official or predictive results.",styles["BodyText"]),
+                    Paragraph("Affected area is aggregated from the connected raster cells. Population exposure and facility-at-risk counts use illustrative district profiles and representative placeholder assets. Terrain is a synthetic elevation proxy, not a surveyed DEM. These results must not be cited as measured, official or predictive values.",styles["BodyText"]),
                     Spacer(1,3*mm),Paragraph("Weather, marine, elevation and facility panels also use deterministic simulated values in Demo Mode. No external live API call is required for this classroom demonstration.",styles["BodyText"]),
                     Spacer(1,3*mm),Paragraph("Data directory: Government of Tamil Nadu district list. Locator coordinates are approximate reference points and must not be interpreted as official boundary geometry.",styles["BodyText"])]
                 def footer(canvas,doc):

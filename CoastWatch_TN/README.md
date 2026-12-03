@@ -16,7 +16,7 @@ No API keys or external Python packages are required for the core demo. Leaflet/
 - All 38 Tamil Nadu districts in one central registry; 14 coastal districts receive simulated coastal metrics.
 - Four preset scenarios (0.5, 1.0, 1.5 and 2.0 m) and custom water levels.
 - Dynamic simulated area, population exposure, facilities-at-risk, vulnerability and risk-class values.
-- Statewide district locator map with illustrative impact circles.
+- Interactive Leaflet map with connected-cell inundation extent, relative depth bands, terrain proxy, shoreline mask and illustrative facility markers.
 - Weather, marine, elevation and public-facility demo panels for 14 coastal locations.
 - Facility category filtering.
 - Editable AHP pairwise comparison and consistency ratio calculation.
@@ -26,7 +26,7 @@ No API keys or external Python packages are required for the core demo. Leaflet/
 - Light/dark theme and responsive layout.
 
 ## Data and scientific honesty
-All impact, exposure, vulnerability, risk, weather, marine, elevation and facility values are synthetic classroom data generated deterministically from the included district registry. They are designed to demonstrate user flows, calculations, charts and reports; they are not observed, official, validated, forecast or predictive data. The map uses approximate district locator points and circle markers, not administrative boundaries or true inundation polygons. AHP and TOPSIS demonstrate the algorithms using synthetic inputs. Do not use the application for emergency response, engineering design or real-world planning.
+All impact, exposure, vulnerability, risk, weather, marine, elevation and facility values are synthetic classroom data generated deterministically from the included district registry. They are designed to demonstrate user flows, calculations, charts and reports; they are not observed, official, validated, forecast or predictive data. The map uses bundled district boundary geometry and a coarse synthetic terrain proxy. It does not contain a surveyed DEM or validated real-world inundation polygons. AHP and TOPSIS demonstrate the algorithms using synthetic inputs. Do not use the application for emergency response, engineering design or real-world planning.
 
 The UI displays an Academic Demonstration Mode banner. Reports and CSV files also identify the data as simulated.
 
@@ -42,7 +42,7 @@ The UI displays an Academic Demonstration Mode banner. Reports and CSV files als
 - `/api/report.pdf?scenario=1.0m`
 
 ## Deployment
-`render.yaml`, `netlify.toml` and `.env.example` are retained as deployment starting points. Public deployment has not been performed.
+`render.yaml`, `netlify.toml` and `.env.example` are retained as deployment starting points. Public academic demo: https://coastwatch-tn-demo-2ob0.onrender.com/ (Render free-tier service; may sleep when idle).
 
 
 ## Free public deployment (Render)

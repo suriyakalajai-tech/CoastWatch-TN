@@ -24,14 +24,17 @@ const AHP = (function () {
   }
 
   function compute(matrix) {
+    if (!Array.isArray(matrix)) throw new Error("Provide a square pairwise comparison matrix.");
     const n = matrix.length;
     if (n < 2) throw new Error("Need at least 2 criteria");
-    // Validate reciprocal
+    if (matrix.some(row => !Array.isArray(row) || row.length !== n)) throw new Error("Pairwise comparison matrix must be square.");
+    // Saaty pairwise values must be positive, reciprocal and have a unit diagonal.
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
-        if (i === j && Math.abs(matrix[i][j] - 1) > 1e-6) {
-          throw new Error("Diagonal must be 1");
-        }
+        const value=Number(matrix[i][j]);
+        if (!Number.isFinite(value) || value < 1/9 || value > 9) throw new Error("Each comparison must be between 1/9 and 9.");
+        if (i === j && Math.abs(value - 1) > 1e-6) throw new Error("Diagonal must be 1");
+        if (i !== j && Math.abs(value * Number(matrix[j][i]) - 1) > 1e-5) throw new Error("Pairwise comparisons must be reciprocal.");
       }
     }
     const weights = geometricMeanWeights(matrix);
@@ -49,22 +52,20 @@ const AHP = (function () {
     };
   }
 
-  // Default coastal vulnerability criteria
+  // These four indicators intentionally match the TOPSIS decision matrix.
   const DEFAULT_CRITERIA = [
-    "Elevation / Slope",
-    "Population Density",
-    "Infrastructure Density",
-    "Land Use Sensitivity",
-    "Shoreline Change Rate"
+    "Affected Area (km²)",
+    "Population Exposure",
+    "Facilities at Risk",
+    "Low Elevation (m)"
   ];
 
-  // Reasonable default pairwise matrix (example)
+  // Reciprocal Saaty judgments; the fourth criterion is lower elevation (greater risk).
   const DEFAULT_MATRIX = [
-    [1,   3,   2,   2,   4],
-    [1/3, 1,   1/2, 1/2, 2],
-    [1/2, 2,   1,   1,   3],
-    [1/2, 2,   1,   1,   3],
-    [1/4, 1/2, 1/3, 1/3, 1]
+    [1,   2,   3,   4],
+    [1/2, 1,   2,   3],
+    [1/3, 1/2, 1,   2],
+    [1/4, 1/3, 1/2, 1]
   ];
 
   return { compute, DEFAULT_CRITERIA, DEFAULT_MATRIX, RI };

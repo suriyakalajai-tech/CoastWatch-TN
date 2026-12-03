@@ -82,6 +82,30 @@ class APITests(unittest.TestCase):
         self.assertEqual(len(x["features"]),38)
         self.assertTrue(all(f.get("geometry",{}).get("type") in ("Polygon","MultiPolygon") for f in x["features"]))
         self.assertEqual(len({(f.get("properties") or {}).get("name") or (f.get("properties") or {}).get("dtname") for f in x["features"]}),38)
+    def test_arabian_sea_mask_is_limited_to_far_southern_west_coast(self):
+        cw.seed_geospatial_database()
+        with cw.geo_db() as conn:
+            geo=cw._grid_geography(cw._load_boundary_features(conn))
+        width,height=180,108
+        southern=[]
+        for y in range(int(height*.92),height):
+            land_x=[x for x in range(width) if geo["land"][y][x]]
+            if land_x and land_x[0]>0:
+                southern.append((y,land_x[0]-1))
+        self.assertTrue(southern,"Expected a southern west-facing ocean edge near Kanyakumari")
+        self.assertTrue(any(geo["sea"][y][x] for y,x in southern))
+        western_exterior=[y for y in range(height//4,int(height*.8)) if not geo["land"][y][0]]
+        self.assertTrue(western_exterior,"Expected western exterior cells in the grid")
+        self.assertFalse(any(geo["sea"][y][0] for y in western_exterior),"Western inland state borders must not be marked as ocean")
+
+    def test_repeated_scenario_requests_reuse_cached_raster(self):
+        first=cw.database_impact(1.25)
+        second=cw.database_impact(1.25)
+        self.assertEqual(first["run_id"],second["run_id"])
+        with cw.geo_db() as conn:
+            count=conn.execute("SELECT COUNT(*) FROM scenario_runs WHERE water_level_m=1.25").fetchone()[0]
+        self.assertEqual(count,1)
+
     def test_boundary_grid_scenario_matches_district_totals(self):
         x=self.get_json("/api/impact?scenario=1.5m")
         self.assertEqual(len(x["data"]),38)
@@ -96,6 +120,13 @@ class APITests(unittest.TestCase):
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],38)
             self.assertGreaterEqual(conn.execute("SELECT COUNT(*) FROM scenario_runs").fetchone()[0],1)
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM scenario_district_results").fetchone()[0] % 38,0)
+    def test_inland_reference_districts_do_not_receive_coastal_inundation(self):
+        result=cw.database_impact(2.0)
+        rows={d["name"]:d for d in result["data"]}
+        for row in result["data"]:
+            if not row["coastal"]:
+                self.assertEqual(row["affected_km2"],0.0,row["name"]+" should remain outside direct coastal inundation scope")
+
     def test_scenario_area_increases_with_water_level(self):
         a=self.get_json("/api/impact?scenario=0.5m")["summary"]["affected_area_km2"]
         b=self.get_json("/api/impact?scenario=1.0m")["summary"]["affected_area_km2"]
@@ -119,7 +150,12 @@ class APITests(unittest.TestCase):
                 self.assertEqual(r.headers.get_content_type(),"application/pdf")
                 self.assertTrue(payload.startswith(b"%PDF"))
     def test_csv_export(self):
-        with urllib.request.urlopen(self.base+"/api/export/districts.csv") as r:
-            self.assertIn(b"name",r.read().lower())
+        with urllib.request.urlopen(self.base+"/api/export/districts.csv?scenario=2.0m") as r:
+            payload=r.read().decode("utf-8-sig")
+            self.assertIn("name",payload.lower())
+            import csv, io
+            rows=list(csv.DictReader(io.StringIO(payload)))
+            self.assertEqual(len(rows),38)
+            self.assertTrue(all(float(row["scenario_level_m"])==2.0 for row in rows))
 
 if __name__=="__main__":unittest.main()

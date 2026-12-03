@@ -78,13 +78,13 @@ const TOPSIS = (function () {
   // For risk prioritization we want highest risk first → benefit = true for risk indicators.
   const DEFAULT_CRITERIA = [
     "Affected Area (km²)",
-    "Population at Risk",
-    "Infrastructure Exposure",
-    "Mean Elevation (m)"
+    "Population Exposure",
+    "Facilities at Risk",
+    "Low Elevation (m)"
   ];
 
-  // No district indicator dataset is packaged. Start blank to prevent invented rankings.
-  const DEFAULT_MATRIX = DEFAULT_ALTERNATIVES.map((name,i) => { const x=i+1; return [18+x*5, 9000+x*4200, 2+x%7, 1.5+(x*1.37)%8]; });
+  // The page loads this matrix from /api/impact; no fabricated district values are bundled.
+  const DEFAULT_MATRIX = [];
 
   // Weights (can be linked from AHP)
   const DEFAULT_WEIGHTS = [0.30, 0.30, 0.25, 0.15];

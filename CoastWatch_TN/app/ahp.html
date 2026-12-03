@@ -30,7 +30,7 @@
       
       
       <a href="/scenario.html">Scenario Modelling</a>
-      <a href="/map.html">Interactive Map</a><a href="/live.html">Live Coastal Data</a>
+      <a href="/map.html">Interactive Map</a><a href="/live.html">Coastal Conditions</a>
       <a href="/ahp.html" class="active">Vulnerability (AHP)</a>
       <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
       <a href="/comparison.html">Comparison</a>
@@ -48,7 +48,7 @@
     <div class="card">
       <h3>Criteria</h3>
       <p class="alert alert-info">AHP derives weights from your pairwise judgments. Adjust the criteria comparisons to explore how each factor influences district vulnerability priorities.</p>
-      <p class="text-muted mb-1">Default coastal vulnerability criteria (editable labels below). Enter pairwise judgments using Saaty’s 1–9 scale (1 = equal, 9 = extreme importance). Reciprocals are filled automatically when you change a cell above the diagonal.</p>
+      <p class="text-muted mb-1">Four coastal impact criteria aligned with the TOPSIS decision matrix. Enter pairwise judgments using Saaty’s 1–9 scale (1 = equal, 9 = extreme importance). Reciprocals are filled automatically when you change a cell above the diagonal.</p>
       <div class="table-wrap">
         <table class="matrix-table" id="ahpMatrix">
           <thead><tr id="ahpHead"></tr></thead>
@@ -88,7 +88,7 @@
         <li>Geometric mean of each row is computed and normalised to obtain priority weights.</li>
         <li>Principal eigenvalue (λ<sub>max</sub>) is estimated; Consistency Index and Consistency Ratio are calculated.</li>
         <li>CR &lt; 0.10 is generally accepted as consistent. If CR is higher, revise judgments.</li>
-        <li>Resulting weights can be used in Weighted Overlay or as input to the TOPSIS module.</li>
+        <li>The four calculated weights are saved locally and automatically reused by the TOPSIS module.</li>
       </ol>
     </div>
   </main>

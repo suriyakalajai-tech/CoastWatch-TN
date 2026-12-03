@@ -30,7 +30,7 @@
       
       
       <a href="/scenario.html">Scenario Modelling</a>
-      <a href="/map.html">Interactive Map</a><a href="/live.html">Live Coastal Data</a>
+      <a href="/map.html">Interactive Map</a><a href="/live.html">Coastal Conditions</a>
       <a href="/ahp.html">Vulnerability (AHP)</a>
       <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
       <a href="/comparison.html">Comparison</a>
@@ -82,7 +82,7 @@
 
   <script src="/js/simulation-data.js"></script><script src="/js/theme.js"></script>
   <script>
-    function buildReport() {
+    async function buildReport() {
       let t = "";
       t += document.getElementById("repTitle").value + "\n";
       t += "=".repeat(60) + "\n\n";
@@ -93,86 +93,81 @@
       t += "Generated: " + new Date().toLocaleString() + "\n\n";
 
       if (document.getElementById("secIntro").checked) {
-        t += "1. INTRODUCTION & OBJECTIVES\n";
-        t += "-".repeat(40) + "\n";
-        t += "Sea-level rise threatens Tamil Nadu’s coastal regions through flooding and land inundation.\n";
-        t += "This system integrates geospatial concepts with multi-criteria analysis (AHP, TOPSIS) to\n";
-        t += "support educational exploration of coastal vulnerability and prioritisation.\n";
-        t += "Objectives include scenario modelling, vulnerability weighting, risk ranking and interactive visualisation.\n\n";
+        t += "1. INTRODUCTION & OBJECTIVES\n" + "-".repeat(40) + "\n";
+        t += "This system demonstrates connected coastal inundation scenarios and multi-criteria analysis for Tamil Nadu.\n";
+        t += "It supports educational exploration of scenario modelling, vulnerability weighting and risk prioritisation.\n\n";
       }
       if (document.getElementById("secScen").checked) {
-        t += "2. SCENARIO IMPACT SUMMARY\n";
-        t += "-".repeat(40) + "\n";
-        t += "Four locally calculated sea-level-rise increments: 0.5 m, 1.0 m, 1.5 m and 2.0 m.\\n";
-        [0.5,1.0,1.5,2.0].forEach(level => { const sim=CWData.simulate(level); t += "  +"+level.toFixed(1)+" m: "+sim.totalArea.toFixed(1)+" km²; "+sim.population.toLocaleString()+" estimated people; "+sim.facilities+" facilities.\\n"; });
-        t += "\\nDistrict results at +1.0 m:\\n";
-        CWData.rows(1).filter(d=>d.coastal).sort((x,y)=>y.affected_km2-x.affected_km2).forEach(d=>{t += "  "+d.name+": "+d.affected_km2.toFixed(1)+" km²; "+d.exposed_population.toLocaleString()+" people; "+d.facilities_at_risk+" facilities.\\n";});
-        t += "\\n";
+        t += "2. SCENARIO IMPACT SUMMARY\n" + "-".repeat(40) + "\n";
+        t += "Backend-calculated local scenario results (illustrative demonstration data):\n";
+        for (const level of [0.5,1.0,1.5,2.0]) {
+          const result=await CWData.loadScenario(level),summary=result.summary||{};
+          t += "  +"+level.toFixed(1)+" m: "+Number(summary.affected_area_km2||0).toFixed(2)+" km²; "+Number(summary.exposed_population||0).toLocaleString()+" estimated people; "+Number(summary.facilities_at_risk||0)+" illustrative facilities.\n";
+        }
+        const baseline=await CWData.loadScenario(1.0);
+        t += "\nDistrict results at +1.0 m (coastal districts):\n";
+        (baseline.data||[]).filter(d=>d.coastal).sort((a,b)=>b.affected_km2-a.affected_km2).forEach(d=>{
+          t += "  "+d.name+": "+Number(d.affected_km2||0).toFixed(2)+" km²; "+Number(d.exposed_population||0).toLocaleString()+" people; "+Number(d.facilities_at_risk||0)+" facilities.\n";
+        });
+        t += "\n";
       }
       if (document.getElementById("secMethod").checked) {
-        t += "3. METHODOLOGY NOTES\n";
-        t += "-".repeat(40) + "\n";
-        t += "Module 1 – Scenario Modelling: local synthetic terrain grid, coastal connectivity flood-fill and water-level threshold.\n";
-        t += "Module 2 – AHP: pairwise comparison → geometric-mean weights → Consistency Ratio.\n";
-        t += "Module 3 – TOPSIS: normalised weighted decision matrix → ideal solutions → closeness ranking.\n\n";
+        t += "3. METHODOLOGY NOTES\n" + "-".repeat(40) + "\n";
+        t += "Module 1 – Scenario Modelling: connected four-neighbour flood-fill over a coarse illustrative coastal terrain grid.\n";
+        t += "Module 2 – AHP: pairwise comparison, geometric-mean weights and Consistency Ratio.\n";
+        t += "Module 3 – TOPSIS: weighted normalisation, ideal solutions and relative closeness ranking.\n\n";
       }
       if (document.getElementById("secLimit").checked) {
-        t += "4. LIMITATIONS & DISCLAIMER\n";
-        t += "-".repeat(40) + "\n";
-        t += "The terrain grid, population exposure and facility inventory are bundled synthetic simulation inputs, not a surveyed DEM or verified exposure dataset.\n";
-        t += "The model uses connected low-elevation grid cells and is intended for classroom demonstration only.\n";
-        t += "Results must not be used for real-world planning, insurance or emergency decisions.\n";
-        t += "AHP and TOPSIS tools are computationally correct but depend on user-supplied judgments.\n\n";
+        t += "4. LIMITATIONS & DISCLAIMER\n" + "-".repeat(40) + "\n";
+        t += "Terrain is a synthetic coastal-gradient proxy, not a surveyed DEM. Population and facility inputs are illustrative.\n";
+        t += "The map is not a validated flood forecast and must not be used for emergency response, engineering or real-world planning.\n";
+        t += "AHP and TOPSIS outputs depend on the supplied demonstration indicators and user-selected weights.\n\n";
       }
       t += "— End of Report —\n";
       return t;
     }
 
-    document.getElementById("btnGen").addEventListener("click", async () => {
-      await CWData.ready;
-      const content = buildReport();
-      document.getElementById("reportContent").textContent = content;
-      document.getElementById("reportPreview").style.display = "block";
-      window._lastReport = content;
-    });
-
-    document.getElementById("btnPrint").addEventListener("click", () => {
-      if (!window._lastReport) {
-        document.getElementById("btnGen").click();
+    async function generateReport() {
+      const button=document.getElementById("btnGen");
+      button.disabled=true;button.textContent="Generating…";
+      try {
+        await CWData.ready;
+        const content=await buildReport();
+        document.getElementById("reportContent").textContent=content;
+        document.getElementById("reportPreview").style.display="block";
+        window._lastReport=content;
+      } catch(err) {
+        alert("Unable to generate report: "+err.message);
+      } finally {
+        button.disabled=false;button.textContent="Generate Report";
       }
-      setTimeout(() => window.print(), 200);
+    }
+    document.getElementById("btnGen").addEventListener("click",generateReport);
+    document.getElementById("btnPrint").addEventListener("click",async()=>{
+      if(!window._lastReport)await generateReport();
+      if(window._lastReport)window.print();
     });
-
-    document.getElementById("btnSaveRep").addEventListener("click", async () => {
-      if (!window._lastReport) return;
-      const res = await fetch("/api/report", {
-        method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({
-          title: document.getElementById("repTitle").value,
-          content: window._lastReport
-        })
-      });
-      const data = await res.json();
-      if (data.error) alert(data.error);
-      else { alert("Report saved"); loadSaved(); }
+    document.getElementById("btnSaveRep").addEventListener("click",async()=>{
+      if(!window._lastReport)return;
+      try {
+        const res=await fetch("/api/report",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({title:document.getElementById("repTitle").value,content:window._lastReport})});
+        const data=await res.json();
+        if(data.error)alert(data.error);else{alert("Report saved");loadSaved();}
+      } catch(err) { alert("Unable to save report: "+err.message); }
     });
 
     async function loadSaved() {
-      const res = await fetch("/api/reports");
-      const data = await res.json();
-      const el = document.getElementById("savedList");
-      if (data.error) {
-        el.textContent = "Login to view saved reports.";
-        return;
-      }
-      if (!data.reports.length) {
-        el.textContent = "No saved reports yet.";
-        return;
-      }
-      el.innerHTML = "<ul>" + data.reports.map(r =>
-        `<li><strong>${r.title}</strong> — ${r.created_at}</li>`
-      ).join("") + "</ul>";
+      const el=document.getElementById("savedList");
+      try {
+        const res=await fetch("/api/reports"),data=await res.json();
+        if(data.error){el.textContent="Login to view saved reports.";return;}
+        if(!data.reports.length){el.textContent="No saved reports yet.";return;}
+        const list=document.createElement("ul");
+        data.reports.forEach(r=>{const li=document.createElement("li"),strong=document.createElement("strong");
+          strong.textContent=r.title;li.append(strong,document.createTextNode(" — "+r.created_at));list.appendChild(li);});
+        el.replaceChildren(list);
+      } catch(err) { el.textContent="Saved reports could not be loaded."; }
     }
 
     document.addEventListener("DOMContentLoaded", loadSaved);

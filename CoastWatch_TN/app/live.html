@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coastal Conditions Simulation | CoastWatch TN</title>
-  <link rel="stylesheet" href="/css/styles.css">\n  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <title>Coastal Conditions | CoastWatch TN</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   
   
   <style>
@@ -26,7 +27,7 @@
   </nav>
 </header>
 <main class="page-wrap">
-  <div class="page-header"><div class="breadcrumb"><a href="/index.html">Home</a> / Live Coastal Data</div><h2>Live Coastal Intelligence</h2><p class="lead">Explore weather, marine conditions, reference elevation and public facilities for all 14 coastal districts.</p></div>
+  <div class="page-header"><div class="breadcrumb"><a href="/index.html">Home</a> / Coastal Conditions</div><h2>Coastal Conditions Explorer</h2><p class="lead">Explore weather, marine conditions, reference elevation and public facilities for all 14 coastal districts.</p></div>
   <section class="card">
     <div class="live-controls">
       <label for="locationSelect">Coastal district / reference location<select id="locationSelect"><option>Loading locations…</option></select></label>
@@ -36,7 +37,7 @@
   </section>
 
   <div class="grid-2">
-    <section class="card"><div class="flex-between"><h3>Current Weather</h3><span class="live-status" id="weatherStatus">Not loaded</span></div><div class="live-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1rem">
+    <section class="card"><div class="flex-between"><h3>Weather Simulation</h3><span class="live-status" id="weatherStatus">Not loaded</span></div><div class="live-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1rem">
       <div><div class="metric-label">Air temperature</div><div class="metric-value" id="tempValue">— <span class="metric-unit">°C</span></div></div>
       <div><div class="metric-label">Relative humidity</div><div class="metric-value" id="humidityValue">— <span class="metric-unit">%</span></div></div>
       <div><div class="metric-label">Wind speed</div><div class="metric-value" id="windValue">— <span class="metric-unit">km/h</span></div></div>
@@ -45,7 +46,7 @@
       <div><div class="metric-label">Sea-level pressure</div><div class="metric-value" id="pressureValue">— <span class="metric-unit">hPa</span></div></div>
     </div><p class="live-note mt-1" id="weatherTime">Current model conditions will appear here.</p></section>
 
-    <section class="card"><div class="flex-between"><h3>Marine Conditions</h3><span class="live-status" id="marineStatus">Not loaded</span></div><div class="live-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1rem">
+    <section class="card"><div class="flex-between"><h3>Marine Simulation</h3><span class="live-status" id="marineStatus">Not loaded</span></div><div class="live-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1rem">
       <div><div class="metric-label">Significant wave height</div><div class="metric-value" id="waveValue">— <span class="metric-unit">m</span></div></div>
       <div><div class="metric-label">Wave period</div><div class="metric-value" id="periodValue">— <span class="metric-unit">s</span></div></div>
       <div><div class="metric-label">Wave direction</div><div class="metric-value" id="waveDirectionValue">— <span class="metric-unit">°</span></div></div>
