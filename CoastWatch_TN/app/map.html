@@ -41,7 +41,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/js/theme.js"></script><script src="/js/map.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
- const map=CWMap.init("fullMap",{zoom:6});const reset=()=>map.fitBounds([[8.0,76.2],[13.6,80.5]]);
+ CWMap.init("fullMap",{zoom:6});const reset=()=>CWMap.getMap()?.fitBounds([[8.0,76.2],[13.6,80.5]]);
  document.getElementById("resetView").addEventListener("click",reset);
  document.querySelectorAll('input[name="scenario"]').forEach(el=>el.addEventListener("change",()=>{CWMap.showScenario(el.value);document.getElementById("activeScenario").textContent=el.value.replace("m"," m");loadSummary(el.value)}));
  document.getElementById("districtLayer").addEventListener("change",e=>CWMap.toggleDistricts(e.target.checked));
