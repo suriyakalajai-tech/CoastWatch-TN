@@ -46,8 +46,6 @@ const CWMap=(()=>{
   const terrain=CWData.terrain,range=gridRange(f),parts=[];
   for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
    if(!wetCellSet.has(gy*CWData.W+gx))continue;
-   const lon=geoBounds.minLon+(gx+.5)*range.dx,lat=geoBounds.maxLat-(gy+.5)*range.dy;
-   if(!cellInDistrict(f,lon,lat))continue;
    const rect=cellRect(gx,gy,range),dep=Math.max(0,level-Number(terrain[gy][gx]||0));
    const col=layers.depth?(dep>.9?"#164b9b":dep>.55?"#1676c3":dep>.25?"#18a8cf":"#55d6d4"):"#269ac3";
    parts.push('<rect x="'+rect.x.toFixed(2)+'" y="'+rect.y.toFixed(2)+'" width="'+rect.w.toFixed(2)+'" height="'+rect.h.toFixed(2)+'" fill="'+col+'" opacity=".88"/>');
@@ -63,8 +61,6 @@ const CWMap=(()=>{
   if(!layers.elevation)return"";
   const terrain=CWData.terrain,range=gridRange(f),cells=[];
   for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
-   const lon=geoBounds.minLon+(gx+.5)*range.dx,lat=geoBounds.maxLat-(gy+.5)*range.dy;
-   if(!cellInDistrict(f,lon,lat))continue;
    const rect=cellRect(gx,gy,range),value=Number(terrain[gy]?.[gx]??0);
    cells.push('<rect x="'+rect.x.toFixed(2)+'" y="'+rect.y.toFixed(2)+'" width="'+rect.w.toFixed(2)+'" height="'+rect.h.toFixed(2)+'" fill="'+elevationColor({elevation:value})+'" opacity=".72"><title>Illustrative local grid elevation: '+value.toFixed(2)+' m</title></rect>');
   }
@@ -75,8 +71,6 @@ const CWMap=(()=>{
   const terrain=CWData.terrain,range=gridRange(f),segments=[];
   for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
    if(Number(terrain[gy]?.[gx]??50)<0)continue;
-   const lon=geoBounds.minLon+(gx+.5)*range.dx,lat=geoBounds.maxLat-(gy+.5)*range.dy;
-   if(!cellInDistrict(f,lon,lat))continue;
    const r=cellRect(gx,gy,range),x=r.x,y=r.y,w=r.w,h=r.h;
    if(Number(terrain[gy]?.[gx-1]??50)<0)segments.push("M"+x.toFixed(2)+" "+y.toFixed(2)+"V"+(y+h).toFixed(2));
    if(Number(terrain[gy]?.[gx+1]??50)<0)segments.push("M"+(x+w).toFixed(2)+" "+y.toFixed(2)+"V"+(y+h).toFixed(2));
