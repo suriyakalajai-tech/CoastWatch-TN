@@ -6,6 +6,7 @@ This package is an academic simulation. The 38-district registry and approximate
 |---|---|---|---|
 | District names and coastal classification | Central `DISTRICT_REGISTRY` in `server.py` | Reference directory | All modules |
 | District locator coordinates | Central `DISTRICT_REGISTRY` in `server.py` | Approximate representative points | Map and coastal reference selector |
+| District boundary geometry | `app/data/tamil-nadu-districts.geojson.gz.b64` | Bundled 38-feature geometry; source/version not independently verified | Map display and district-level raster aggregation only |
 | Sea-level scenario metrics | `demo_district_result()` and `SCENARIO_FACTORS` | Synthetic | Scenario, comparison, PDF/CSV |
 | Weather and marine conditions | `/api/live/conditions` simulation generator | Synthetic | Live Coastal Data UI demonstration |
 | Point elevation | `/api/live/elevation` simulation generator | Synthetic | Elevation card demonstration |
@@ -13,7 +14,7 @@ This package is an academic simulation. The 38-district registry and approximate
 | AHP results | Editable pairwise judgments and `compute_ahp()` | Calculated from user-entered demo judgments | Vulnerability module |
 | TOPSIS indicators | Shared simulated coastal district indicators | Synthetic inputs, actual TOPSIS calculation | Ranking module |
 
-The package does not contain official district boundary polygons, a DEM raster, verified facility data, observed weather/marine measurements, population exposure datasets or validated flood extents. All simulated indicators are visibly disclosed in the UI and in generated reports. They are for demonstrating application workflows only and must not be used as real-world evidence.
+The package includes a bundled 38-district boundary geometry asset, but its authoritative source and currency have not been independently verified. It does not contain a surveyed DEM raster, verified facility data, observed weather/marine measurements, measured population exposure datasets or validated flood extents. All simulated indicators are visibly disclosed in the UI and in generated reports. They are for demonstrating application workflows only and must not be used as real-world evidence.
 
 
 ## Coastal inundation raster (CoastWatch TN model v3)
