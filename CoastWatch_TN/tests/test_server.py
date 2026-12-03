@@ -123,8 +123,9 @@ class APITests(unittest.TestCase):
     def test_inland_reference_districts_do_not_receive_coastal_inundation(self):
         result=cw.database_impact(2.0)
         rows={d["name"]:d for d in result["data"]}
-        for name in ("Coimbatore","Salem","The Nilgiris"):
-            self.assertEqual(rows[name]["affected_km2"],0.0,name+" should not be seeded from an inland border")
+        for row in result["data"]:
+            if not row["coastal"]:
+                self.assertEqual(row["affected_km2"],0.0,row["name"]+" should remain outside direct coastal inundation scope")
 
     def test_scenario_area_increases_with_water_level(self):
         a=self.get_json("/api/impact?scenario=0.5m")["summary"]["affected_area_km2"]
