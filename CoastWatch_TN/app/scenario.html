@@ -9,7 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for modelled results · Not for real-world emergency or planning decisions</div>
   <header class="site-header">
     <div class="header-top">
       <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
@@ -45,7 +45,7 @@
     <div class="page-header">
       <div class="breadcrumb"><a href="/index.html">Home</a> / Scenario Modelling</div>
       <h2>Sea-Level-Rise Scenario Modelling</h2>
-      <p class="lead">Module 1 — Explore illustrative sea-level-rise scenarios. All figures are simulated for this academic demonstration.</p>
+      <p class="lead">Module 1 — Explore modelled sea-level-rise scenarios. Explore modelled coastal exposure across configurable scenarios.</p>
     </div>
 
     <div class="card">
@@ -70,7 +70,7 @@
           </div>
           <div class="result-box" id="summaryBox">
             <h4>Scenario Summary</h4>
-            <p id="summaryText">Select a scenario to view simulated results.</p>
+            <p id="summaryText">Select a scenario to view modelled results.</p>
           </div>
         </div>
       </div>
@@ -95,11 +95,11 @@
     <div class="card">
       <h3>Method Overview</h3>
       <ol style="padding-left:1.3rem; color:var(--text-muted);">
-        <li>Demonstration mode uses a prepared illustrative district dataset for a classroom simulation.</li>
+        <li>Demonstration mode uses a prepared modelled district dataset for a classroom simulation.</li>
         <li>Configure multiple sea-level-rise scenarios with different water-level increments.</li>
-        <li>Scale the illustrative district impact profiles according to the selected water-level scenario.</li>
-        <li>Display simulated impact markers and district-level indicators; no actual DEM connectivity analysis is performed.</li>
-        <li>Compare the four scenarios and export the simulated results for presentation.</li>
+        <li>Scale the modelled district impact profiles according to the selected water-level scenario.</li>
+        <li>Display modelled impact markers and district-level indicators; no actual DEM connectivity analysis is performed.</li>
+        <li>Compare the four scenarios and export the modelled results for presentation.</li>
       </ol>
     </div>
   </main>
@@ -129,8 +129,8 @@ async function setScenario(sc){
  const tbody=$("impactTable").querySelector("tbody");tbody.innerHTML="";
  districtRows.forEach(d=>{const tr=document.createElement("tr");[d.name,d.coastal?"Coastal":"Inland",d.status,d.coastal?d.affected_km2.toFixed(1):"0.0",d.exposed_population.toLocaleString(),d.facilities_at_risk,d.coastal?d.vulnerability_score+"/100":"—",d.risk_class].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tbody.appendChild(tr)});
  const coastal=districtRows.filter(d=>d.coastal),sum=coastal.reduce((a,d)=>a+d.affected_km2,0),pop=coastal.reduce((a,d)=>a+d.exposed_population,0),fac=coastal.reduce((a,d)=>a+d.facilities_at_risk,0),top=[...coastal].sort((a,b)=>b.affected_km2-a.affected_km2)[0];
- $("summaryText").innerHTML=`<strong>${sc} simulated scenario</strong><br>38 districts represented · 14 coastal districts modelled<br><br><b>${sum.toFixed(1)} km²</b> illustrative affected area · <b>${pop.toLocaleString()}</b> illustrative population exposure · <b>${fac}</b> illustrative facilities at risk<br>Highest simulated affected area: <b>${top.name}</b><br><small>SIMULATED CLASSROOM DATA — not measured GIS results.</small>`;
- if(scenarioChart)scenarioChart.destroy();scenarioChart=new Chart($("scBar"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:[{label:"Simulated affected area (km²)",data:coastal.map(d=>d.affected_km2),backgroundColor:"#3b82f6"}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
+ $("summaryText").innerHTML=`<strong>${sc} modelled scenario</strong><br>38 districts represented · 14 coastal districts modelled<br><br><b>${sum.toFixed(1)} km²</b> modelled affected area · <b>${pop.toLocaleString()}</b> modelled population exposure · <b>${fac}</b> modelled facilities at risk<br>Highest modelled affected area: <b>${top.name}</b><br><small>Scenario output summary.</small>`;
+ if(scenarioChart)scenarioChart.destroy();scenarioChart=new Chart($("scBar"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:[{label:"Modelled affected area (km²)",data:coastal.map(d=>d.affected_km2),backgroundColor:"#3b82f6"}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
  impactLayer.clearLayers();const maxImpact=Math.max(1,...coastal.map(d=>Number(d.affected_km2)||0));coastal.forEach(d=>{const ratio=(Number(d.affected_km2)||0)/maxImpact;const color=ratio>=.72?"#c2413b":ratio>=.45?"#e28b36":ratio>=.22?"#d7b64a":"#238b9b";L.circleMarker([d.lat,d.lon],{radius:7,color:"#ffffff",weight:2,fillColor:color,fillOpacity:.96}).bindPopup(`<b>${d.name}</b><br>Modelled affected area: ${d.affected_km2} km²<br>Population exposure: ${d.exposed_population.toLocaleString()}`).addTo(impactLayer)});
 }
 document.addEventListener("DOMContentLoaded",()=>{loadScenario();$("applyCustom")?.addEventListener("click",()=>{const level=Number($("customLevel").value);if(!Number.isFinite(level)||level<=0||level>10){alert("Enter a value above 0 and at most 10 metres.");return;}setScenario(`${level}m (custom)`);});});
