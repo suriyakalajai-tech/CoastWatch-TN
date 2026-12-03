@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
   const ordered=[...rows].sort((a,b)=>Number(b.coastal)-Number(a.coastal)||String(a.name).localeCompare(String(b.name)));
   ordered.forEach(r=>{
    const tr=document.createElement("tr");
-   const vals=[r.name||r.district,r.coastal?"Coastal":"Inland",Number(r.affected_km2||0).toFixed(1),Number(r.exposed_population||0).toLocaleString(),Number(r.facilities_at_risk||0).toLocaleString(),Number(r.vulnerability_score||0).toFixed(0),r.risk_class||r.status|| (r.coastal?"Modelled":"No coastal exposure")];
+   const vals=[r.name||r.district,r.coastal?"Coastal":"Inland",(r.coastal?Number(r.affected_km2||0):0).toFixed(1),(r.coastal?Number(r.exposed_population||0):0).toLocaleString(),(r.coastal?Number(r.facilities_at_risk||0):0).toLocaleString(),Number(r.vulnerability_score||0).toFixed(0),r.coastal?(r.risk_class||r.status||"Modelled"):"Outside coastal study"];
    vals.forEach((v,i)=>{const td=document.createElement("td");td.textContent=v;if(i===1)td.className=r.coastal?"coastal-cell":"inland-cell";tr.appendChild(td);});
    tbody.appendChild(tr);
   });
