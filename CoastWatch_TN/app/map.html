@@ -31,7 +31,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
    $("geoInsightTitle").textContent="+"+level.toFixed(1)+" m · connected flood footprint";$("geoInsight").textContent="The map shows "+Number(result.connected_land_cells||0).toLocaleString()+" connected land cells in the model. The elevation surface is a coarse illustrative coastal-gradient proxy, not surveyed terrain; results are not an operational flood forecast.";
   }catch(e){if(id!==seq)return;$("geoMapStatus").textContent="Scenario could not be loaded";$("geoInsight").textContent=String(e.message||e);}
  }
- $("geoScenario").addEventListener("change",e=>refresh(e.target.value));$("geoSlider").addEventListener("input",e=>{const v=e.target.value;$("geoSliderLabel").textContent="+"+Number(v).toFixed(1)+" m";clearTimeout(timer);timer=setTimeout(()=>refresh(v),180);});
+ $("geoScenario").addEventListener("change",e=>refresh(e.target.value));$("geoSlider").addEventListener("input",e=>{const v=e.target.value;$("geoSliderLabel").textContent="+"+Number(v).toFixed(1)+" m";clearTimeout(timer);timer=setTimeout(()=>refresh(v),280);});
  document.querySelectorAll("[data-layer]").forEach(input=>input.addEventListener("change",()=>CWMap.toggleLayer(input.dataset.layer,input.checked)));
  $("geoReset").addEventListener("click",()=>{CWMap.resetZoom();$("geoSlider").value=1;refresh(1);});$("geoZoomIn").onclick=()=>CWMap.zoomBy(1);$("geoZoomOut").onclick=()=>CWMap.zoomBy(-1);$("geoZoomReset").onclick=()=>CWMap.resetZoom();
  await refresh(1);
