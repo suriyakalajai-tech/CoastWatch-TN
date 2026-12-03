@@ -1,6 +1,6 @@
 /* CoastWatch TN — offline 38-district geographic map with interactive local overlays */
 const CWMap=(()=>{
- let level=1,selected=null,features=[],view=null,svgEl=null,readyPromise=null,geoBounds=null,wetCellSet=new Set();
+ let level=1,selected=null,features=[],view=null,svgEl=null,readyPromise=null,geoBounds=null,wetCellSet=new Set(),lastScenario=null;
  const layers={inundation:true,depth:true,elevation:false,infrastructure:true,coastline:true};
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"").replace(/^the/,"");
@@ -98,20 +98,25 @@ const CWMap=(()=>{
   const markers=(CWData.facilities||[]).map(a=>{const p=projection([a.lon,a.lat]);return'<circle cx="'+p[0].toFixed(2)+'" cy="'+p[1].toFixed(2)+'" r="2.8" fill="#a65e3d" stroke="#fff" stroke-width="1"><title>'+esc(a.name)+' · illustrative local asset</title></circle>';}).join("");
   return '<g clip-path="url(#cw-state-clip)">'+markers+'</g>';
  }
- function districtMarkup(f){
-  const selected=f.id===selectedId(),base=f.d.coastal?"#dce9e4":"#e8eee7",path=geoPath(f);
-  return '<g class="cw-district-group"><path class="cw-district" data-district="'+esc(f.id)+'" d="'+path+'" fill="'+base+'" stroke="'+(selected?"#e58a35":"#fff")+'" stroke-width="'+(selected?3:1.25)+'" stroke-linejoin="round"><title>'+esc(f.name)+'</title></path><text class="cw-map-label" x="'+f.center[0]+'" y="'+f.center[1]+'" text-anchor="middle" dominant-baseline="middle" font-size="'+(selected?10:8.4)+'" font-weight="'+(selected?850:650)+'" fill="#263a43" stroke="#fff" stroke-width="2.8" paint-order="stroke" pointer-events="none">'+esc(f.name)+'</text></g>';
+ function districtMarkup(f,path){
+  const base=f.d.coastal?"#dce9e4":"#e8eee7";
+  return '<path class="cw-district" data-district="'+esc(f.id)+'" d="'+path+'" fill="'+base+'" stroke="#fff" stroke-width="1.15" stroke-linejoin="round"><title>'+esc(f.name)+'</title></path>';
+ }
+ function labelsMarkup(f){
+  const selected=f.id===selectedId();
+  return '<text class="cw-map-label" x="'+f.center[0]+'" y="'+f.center[1]+'" text-anchor="middle" dominant-baseline="middle" font-size="'+(selected?10:8.4)+'" font-weight="'+(selected?850:650)+'" fill="#263a43" stroke="#fff" stroke-width="2.8" paint-order="stroke" pointer-events="none">'+esc(f.name)+'</text>';
  }
  function selectedId(){return selected;}
  function markup(){
   const paths=features.map(geoPath);
   const defs='<defs><clipPath id="cw-state-clip"><path d="'+paths.join("")+'" fill-rule="evenodd" clip-rule="evenodd"/></clipPath><filter id="cw-map-shadow"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#5a6b6c" flood-opacity=".14"/></filter></defs>';
-  const state=features.map(districtMarkup).join("");
+  const state=features.map((f,i)=>districtMarkup(f,paths[i])).join("");
   const overlays=terrainOverlay()+floodOverlay()+coastlineOverlay()+infrastructureOverlay();
+  const labels=features.map(labelsMarkup).join("");
   const sea='<rect width="900" height="900" fill="#eaf4f6"/><path d="M650 120 Q690 260 675 420 T700 760" fill="none" stroke="#c8e1e7" stroke-width="2"/><text x="700" y="430" fill="#78a7b4" font-size="16" letter-spacing="3" font-weight="700" transform="rotate(90 700 430)">BAY OF BENGAL</text><text x="85" y="835" fill="#78a7b4" font-size="13" letter-spacing="2">ARABIAN SEA</text>';
   const compass='<g transform="translate(820 105)"><circle r="24" fill="#fff" opacity=".86" stroke="#d3e0e2"/><path d="M0 -16L5 3L0 0L-5 3Z" fill="#1e5267"/><text y="36" text-anchor="middle" font-size="10" fill="#34566a" font-weight="800">N</text></g>';
   const scale='<g transform="translate(65 815)"><path d="M0 0H70M0 -4V4M70 -4V4" stroke="#385563" stroke-width="2"/><text x="35" y="17" text-anchor="middle" font-size="10" fill="#385563">~50 km</text></g>';
-  return '<svg class="cw-map-svg cw-state-svg" viewBox="0 0 900 900" role="img" aria-label="Tamil Nadu geographic map showing all 38 districts and local simulation overlays">'+defs+sea+'<g filter="url(#cw-map-shadow)">'+state+'</g>'+overlays+compass+scale+'</svg>';
+  return '<svg class="cw-map-svg cw-state-svg" viewBox="0 0 900 900" role="img" aria-label="Tamil Nadu geographic map showing all 38 districts and local simulation overlays">'+defs+sea+'<g filter="url(#cw-map-shadow)">'+state+'</g>'+overlays+labels+compass+scale+'</svg>';
  }
  function applyView(){if(svgEl&&view)svgEl.setAttribute("viewBox",view.join(" "));}
  function fitState(){view=[0,0,900,900];applyView();}
@@ -131,15 +136,17 @@ const CWMap=(()=>{
  }
  function init(id){
   if(!readyPromise)readyPromise=Promise.all([CWData.ready,loadGeometry()]).then(()=>CWData.loadScenario(level)).then(result=>{
-   wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));return true;
+   lastScenario=result;wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));return true;
   });
   return readyPromise.then(()=>{render(id);return true;});
  }
  function refresh(){document.querySelectorAll("#fullMap").forEach(el=>{if(el.dataset.mapReady==="true")render(el.id);});}
  function showScenario(v){
-  level=Math.max(.5,Math.min(2,Number(v)||1));
+  const next=Math.max(.5,Math.min(2,Number(v)||1));
+  if(lastScenario&&next===level)return Promise.resolve(lastScenario);
+  level=next;
   return CWData.loadScenario(level).then(result=>{
-   wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));refresh();return result;
+   lastScenario=result;wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));refresh();return result;
   });
  }
  function toggleLayer(k,v){if(k in layers){layers[k]=!!v;refresh();}}
