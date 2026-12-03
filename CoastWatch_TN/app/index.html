@@ -9,7 +9,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Coastal conditions · Reference analysis</div>
   <header class="site-header">
     <div class="header-top">
       <span class="brand-sub">Saveetha School of Engineering · BTA0117 – Biology and Environmental Science for Engineers</span>
@@ -52,7 +52,7 @@
     <div class="grid-4 mb-2">
       <div class="card stat-card">
         <div class="value" id="statArea">—</div>
-        <div class="label">Simulated Affected Area (km²)</div>
+        <div class="label">Modelled Affected Area (km²)</div>
       </div>
       <div class="card stat-card">
         <div class="value">38</div>
@@ -136,14 +136,14 @@
     </div>
 
     <div class="card mt-2">
-      <div class="flex-between"><h3>Simulated Chennai Coastal Snapshot</h3><span class="text-muted" id="homeLiveStatus">Demo data ready</span></div>
+      <div class="flex-between"><h3>Modelled Chennai Coastal Snapshot</h3><span class="text-muted" id="homeLiveStatus">Demo data ready</span></div>
       <div class="grid-4 mt-1">
         <div><div class="text-muted">Air temperature</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveTemp">—</div></div>
         <div><div class="text-muted">Wind speed</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveWind">—</div></div>
         <div><div class="text-muted">Wave height</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveWave">—</div></div>
         <div><div class="text-muted">Sea surface temperature</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveSST">—</div></div>
       </div>
-      <p class="text-muted mt-1" style="font-size:.8rem">Illustrative simulated snapshot for Chennai. <a href="/live.html">Open Live Coastal Intelligence for all 14 coastal reference locations →</a></p>
+      <p class="text-muted mt-1" style="font-size:.8rem">Illustrative modelled snapshot for Chennai. <a href="/live.html">Open Live Coastal Intelligence for all 14 coastal reference locations →</a></p>
     </div>
   </main>
 
@@ -245,7 +245,7 @@
         document.getElementById("homeLiveWind").textContent=`${c.wind_speed_10m} km/h`;
         document.getElementById("homeLiveWave").textContent=`${m.wave_height?.[i]} m`;
         document.getElementById("homeLiveSST").textContent=`${m.sea_surface_temperature?.[i]} °C`;
-        status.textContent="SIMULATED CLASSROOM DATA";
+        status.textContent="MODEL OUTPUT";
       } catch(err){status.textContent="Demo snapshot unavailable";}
     }
     document.addEventListener("DOMContentLoaded",()=>{init();loadHomeLiveSnapshot();});
