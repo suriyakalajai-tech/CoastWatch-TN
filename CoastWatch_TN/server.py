@@ -125,24 +125,6 @@ COASTAL_LOCATIONS = [
  {"id":"tirunelveli","name":"Koodankulam Coast","lat":8.1700,"lon":77.7100,"district":"Tirunelveli"},
  {"id":"kanniyakumari","name":"Kanyakumari Coast","lat":8.0883,"lon":77.5385,"district":"Kanniyakumari"}
 ]
-_LIVE_CACHE = {}
-_LIVE_CACHE_LOCK = threading.Lock()
-
-def _live_fetch_json(url, timeout=20, data=None, headers=None):
-    req=urllib.request.Request(url,data=data,headers={"User-Agent":"CoastWatchTN/2.0 academic GIS project","Accept":"application/json",**(headers or {})},method="POST" if data is not None else "GET")
-    with urllib.request.urlopen(req,timeout=timeout) as response:
-        if response.status != 200: raise RuntimeError("Upstream HTTP "+str(response.status))
-        return json.loads(response.read().decode("utf-8"))
-
-def _cached_live(key,ttl,loader):
-    now=time.time()
-    with _LIVE_CACHE_LOCK:
-        item=_LIVE_CACHE.get(key)
-        if item and item[0]>now: return item[1],True
-    value=loader()
-    with _LIVE_CACHE_LOCK: _LIVE_CACHE[key]=(now+ttl,value)
-    return value,False
-
 def _district_by_id(did):
     return next((d for d in DISTRICT_REGISTRY if d["id"]==did),None)
 
@@ -152,30 +134,6 @@ def _coastal_location(did):
         return next((x for x in COASTAL_LOCATIONS if x["district"]==d["name"]),None)
     # Accept stable coastal-location slugs used by the browser selector.
     return next((x for x in COASTAL_LOCATIONS if x["id"]==did),None)
-
-def _live_conditions(location):
-    lat,lon=location["lat"],location["lon"]
-    wurl="https://api.open-meteo.com/v1/forecast?"+urllib.parse.urlencode({
-      "latitude":lat,"longitude":lon,"current":"temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl",
-      "hourly":"precipitation_probability,precipitation,wind_speed_10m","forecast_days":2,"timezone":"Asia/Kolkata"})
-    murl="https://marine-api.open-meteo.com/v1/marine?"+urllib.parse.urlencode({
-      "latitude":lat,"longitude":lon,"hourly":"wave_height,wave_direction,wave_period,sea_surface_temperature","forecast_days":2,"timezone":"Asia/Kolkata","cell_selection":"sea"})
-    weather,wc=_cached_live("weather:"+location["district"],600,lambda:_live_fetch_json(wurl))
-    marine,mc=_cached_live("marine:"+location["district"],900,lambda:_live_fetch_json(murl))
-    return {"location":location,"weather":weather,"marine":marine,"retrieved_at":now_iso(),
-            "cache":{"weather":wc,"marine":mc},"sources":["Open-Meteo Forecast API","Open-Meteo Marine API"]}
-
-def _live_facilities(location,category="all",radius=8000):
-    tags={"hospital":'["amenity"="hospital"]',"clinic":'["amenity"="clinic"]',"school":'["amenity"="school"]',
-          "fire_station":'["amenity"="fire_station"]',"police":'["amenity"="police"]',
-          "shelter":'["amenity"="shelter"]',"all":'["amenity"~"hospital|clinic|school|fire_station|police|shelter"]'}
-    if category not in tags: raise ValueError("Unsupported facility category")
-    r=max(1000,min(int(radius),25000))
-    query=f'[out:json][timeout:20];(node(around:{r},{location["lat"]},{location["lon"]}){tags[category]};way(around:{r},{location["lat"]},{location["lon"]}){tags[category]};relation(around:{r},{location["lat"]},{location["lon"]}){tags[category]};);out center tags;'
-    payload=urllib.parse.urlencode({"data":query}).encode()
-    return _live_fetch_json("https://overpass-api.de/api/interpreter",timeout=28,data=payload,headers={"Content-Type":"application/x-www-form-urlencoded"})
-
-
 
 # ──────────────────────────── Academic simulation dataset ────────────────────────────
 # Deterministic illustrative values for a classroom demonstration. Not observations.
