@@ -3,6 +3,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("coastwatch_server",ROOT/"server.py")
 cw=importlib.util.module_from_spec(spec);sys.modules[spec.name]=cw;spec.loader.exec_module(cw)
 cw.DB=ROOT/"tests"/"test_runtime.sqlite3"
+cw.GEO_DB=ROOT/"tests"/"test_runtime_geo.sqlite3"
 
 class RegistryTests(unittest.TestCase):
     def test_all_38_districts_and_unique_ids(self):
@@ -38,8 +39,9 @@ class APITests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.httpd.shutdown();cls.httpd.server_close();cls.thread.join(timeout=2)
-        try: cw.DB.unlink()
-        except FileNotFoundError: pass
+        for p in (cw.DB,cw.GEO_DB):
+            try: p.unlink()
+            except FileNotFoundError: pass
     def get_json(self,path):
         with urllib.request.urlopen(self.base+path,timeout=5) as r:return json.loads(r.read())
     def test_health(self): self.assertEqual(self.get_json("/api/health")["status"],"ok")
@@ -62,9 +64,23 @@ class APITests(unittest.TestCase):
         x=self.get_json("/api/impact?scenario=1.0m")
         self.assertEqual(len(x["data"]),38)
         self.assertTrue(x["simulation"])
-        self.assertTrue(all(d["data_type"] == "SIMULATED DEMONSTRATION" for d in x["data"]))
+        self.assertTrue(all(d["data_type"] == "LOCAL DATABASE SIMULATION" for d in x["data"]))
         self.assertTrue(all(d["affected_km2"] >= 0 for d in x["data"]))
         self.assertEqual(sum(d["coastal"] for d in x["data"]),14)
+    def test_local_geospatial_database_bootstrap(self):
+        x=self.get_json("/api/geospatial/bootstrap")
+        self.assertEqual(x["database"],"CoastWatch TN Local Geospatial Database")
+        self.assertEqual(len(x["districts"]),38)
+        self.assertEqual(len(x["locations"]),14)
+        self.assertEqual(x["terrain"]["width"],180)
+        self.assertEqual(len(x["terrain"]["cells"]),180*108)
+        self.assertFalse(x["external_sources"])
+    def test_scenario_results_are_persisted_in_geo_database(self):
+        self.get_json("/api/impact?scenario=1.5m")
+        with cw.geo_db() as conn:
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],38)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM scenario_runs").fetchone()[0],1)
+            self.assertEqual(conn.execute("SELECT COUNT(*) FROM scenario_district_results").fetchone()[0],38)
     def test_scenario_area_increases_with_water_level(self):
         a=self.get_json("/api/impact?scenario=0.5m")["summary"]["affected_area_km2"]
         b=self.get_json("/api/impact?scenario=1.0m")["summary"]["affected_area_km2"]
