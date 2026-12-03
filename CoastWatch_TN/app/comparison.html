@@ -121,14 +121,14 @@ async function render(){const f=$("districtFilter").value,filtered=rows.filter(d
 }
 const boundaryUrl="https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/IND/ADM2/geoBoundaries-IND-ADM2_simplified.geojson";
 const normalise=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"");
-const alias=s=>({"kanyakumari":"kanniyakumari","villupuram":"viluppuram","thiruvallur":"tiruvallur","kanchipuram":"kancheepuram","tuticorin":"thoothukudi"}[normalise(s)]||normalise(s));
+const alias=s=>({"kanyakumari":"kanniyakumari","villupuram":"viluppuram","thiruvallur":"tiruvallur","kanchipuram":"kancheepuram","tuticorin":"thoothukudi","thenilgiris":"nilgiris"}[normalise(s)]||normalise(s));
 let mapA=null,mapB=null,layerA=null,layerB=null,syncing=false,features=[];
 const districtNames=new Set(["ariyalur","chengalpattu","chennai","coimbatore","cuddalore","dharmapuri","dindigul","erode","kallakurichi","kancheepuram","kanniyakumari","karur","krishnagiri","madurai","mayiladuthurai","nagapattinam","namakkal","perambalur","pudukkottai","ramanathapuram","ranipet","salem","sivaganga","tenkasi","thanjavur","theni","thoothukudi","tiruchirappalli","tirunelveli","tirupathur","tiruppur","tiruvallur","tiruvannamalai","tiruvarur","vellore","viluppuram","virudhunagar","nilgiris"]);
 function colour(row,max){if(!row||!row.coastal)return "#dce4ec";const v=(Number(row.affected_km2)||0)/(max||1);return v>=.72?"#b9423d":v>=.45?"#df8739":v>=.22?"#d6b84e":"#218b91";}
 async function renderCompareMap(index,scenario){
  const data=await fetch("/api/impact?scenario="+encodeURIComponent(scenario)).then(r=>r.json());
  const rows=data.data||[],max=Math.max(1,...rows.filter(x=>x.coastal).map(x=>Number(x.affected_km2)||0));
- const layer=L.geoJSON({type:"FeatureCollection",features},{style:f=>{const row=rows.find(d=>alias(d.name)===alias(f.properties?.shapeName));return{color:"#fff",weight:1.1,fillColor:colour(row,max),fillOpacity:row?.coastal?0.82:0.12}},onEachFeature:(f,l)=>{const row=rows.find(d=>alias(d.name)===alias(f.properties?.shapeName));l.bindPopup("<b>"+f.properties.shapeName+"</b>"+(row?"<br>"+row.affected_km2.toFixed(1)+" km² affected area<br>"+row.exposed_population.toLocaleString()+" exposed":""));}});
+ const layer=L.geoJSON({type:"FeatureCollection",features},{style:f=>{const row=rows.find(d=>alias(d.name)===alias(f.properties?.shapeName));return{color:"#fff",weight:1.1,fillColor:colour(row,max),fillOpacity:(row && row.coastal) ? 0.82 : 0.12}},onEachFeature:(f,l)=>{const row=rows.find(d=>alias(d.name)===alias(f.properties?.shapeName));l.bindPopup("<b>"+f.properties.shapeName+"</b>"+(row?"<br>"+row.affected_km2.toFixed(1)+" km² affected area<br>"+row.exposed_population.toLocaleString()+" exposed":""));}});
  const map=index===0?mapA:mapB,old=index===0?layerA:layerB;if(old)map.removeLayer(old);layer.addTo(map);if(index===0)layerA=layer;else layerB=layer;
 }
 function syncMaps(source,target){if(syncing)return;syncing=true;target.setView(source.getCenter(),source.getZoom(),{animate:false});syncing=false;}
