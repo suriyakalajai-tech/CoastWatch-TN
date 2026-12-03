@@ -627,3 +627,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 [data-theme="dark"] .cw-map-tooltip{background:rgba(15,23,42,.94);border-color:#52677c;color:#e7f0f8}
 @media(max-width:900px){.geo-workspace{grid-template-columns:230px minmax(0,1fr)}.geo-kpis{gap:.65rem}}
 @media(max-width:700px){.geo-shell{padding:1rem .75rem 2rem}.geo-titlebar{align-items:stretch;flex-direction:column}.geo-titlebar h1{font-size:1.4rem}.geo-scenario{width:100%}.geo-kpis{grid-template-columns:1fr 1fr;gap:.55rem}.geo-kpis article{padding:.75rem}.geo-kpis b{font-size:1.2rem}.geo-workspace{grid-template-columns:1fr}.geo-panel{order:2}.geo-map-card{order:1}.geo-map-canvas{height:430px;min-height:340px}.geo-map-bottom{gap:.6rem}.geo-map-bottom small{width:100%;margin:0}.geo-insight{align-items:flex-start;flex-direction:column}.geo-insight>a{white-space:normal}}
+
+
+/* Statewide district map presentation */
+.geo-map-canvas{height:690px;min-height:520px;background:#eef2ed}
+.cw-map-frame{height:100%;width:100%;background:#eef2ed;overflow:hidden;cursor:grab}
+.cw-map-frame:active{cursor:grabbing}
+.cw-map-svg{width:100%;height:100%;min-height:520px;display:block;transform-origin:center center;user-select:none}
+.cw-district{cursor:pointer;vector-effect:non-scaling-stroke;transition:fill .18s ease,stroke-width .18s ease}
+.cw-district:hover{stroke:#e98b32!important;stroke-width:3!important;filter:brightness(1.04)}
+.cw-district-label{font-family:Inter,Arial,sans-serif;paint-order:stroke;stroke:#f4f2e7;stroke-width:2.5px;stroke-linejoin:round}
+.cw-map-tooltip{z-index:2}
+.geo-map-bottom{border-top:1px solid var(--border)}
+@media(max-width:700px){.geo-map-canvas{height:540px;min-height:460px}.cw-map-svg{min-height:460px}.geo-map-top{align-items:flex-start;padding:.65rem .75rem}.geo-map-top b{font-size:.68rem}}
