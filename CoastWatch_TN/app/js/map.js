@@ -4,7 +4,7 @@ const CWMap=(()=>{
  const layers={inundation:true,depth:true,elevation:false,infrastructure:true,coastline:true};
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"").replace(/^the/,"");
- const aliases={"nilgiris":"thenilgiris","kanchipuram":"kancheepuram","tirupattur":"tirupathur","viluppuram":"viluppuram","tiruvallur":"tiruvallur","kanyakumari":"kanniyakumari"};
+ const aliases={"nilgiris":"thenilgiris","kanchipuram":"kancheepuram","tirupattur":"tirupathur","villupuram":"viluppuram","thiruvallur":"tiruvallur","thiruvarur":"tiruvarur","tiruvallur":"tiruvallur","kanyakumari":"kanniyakumari"};
  const dataDistrict=name=>{let n=norm(name);n=aliases[n]||n;return CWData.districts.find(d=>norm(d.name)===n||d.id===n)||CWData.districts.find(d=>aliases[n]===d.id)||null;};
  const W=900,H=900,projection=([lon,lat])=>[120+(lon-76.05)*142,70+(13.65-lat)*142];
  const pointIn=(p,ring)=>{let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))inside=!inside;}return inside;};
@@ -27,26 +27,28 @@ const CWMap=(()=>{
  function elevationColor(d){const v=Number(d?.elevation??5);const t=Math.max(0,Math.min(1,(v-1)/18));const hue=112-70*t,light=83-25*t;return "hsl("+hue+" 28% "+light+"%)";}
  function floodOverlay(f){
   if(!f.d.coastal||!layers.inundation)return"";
-  const coords=f.feature.geometry.type==="Polygon"?f.feature.geometry.coordinates[0]:f.feature.geometry.coordinates[0][0];
-  const lons=coords.map(p=>p[0]),lats=coords.map(p=>p[1]),maxLon=Math.max(...lons),minLat=Math.min(...lats);
-  const south=["kanniyakumari","ramanathapuram","thoothukudi"].includes(f.id);
-  const minLon=Math.min(...lons),step=.012,rows=[],all=[];
-  for(let lat=Math.floor(Math.min(...lats)/step)*step;lat<=Math.max(...lats);lat+=step){
+  const sim=CWData.simulate(level),wet=sim.wet,terrain=CWData.terrain,W=CWData.W,H=CWData.H;
+  const rings=polysOf(f.feature),outer=rings[0][0],lons=outer.map(p=>p[0]),lats=outer.map(p=>p[1]);
+  const minLon=Math.min(...lons),maxLon=Math.max(...lons),minLat=Math.min(...lats),maxLat=Math.max(...lats);
+  const stepX=(maxLon-minLon)/W,stepY=(maxLat-minLat)/H,parts=[];
+  for(let gy=0;gy<H;gy++){
    let run=null;
-   for(let lon=Math.floor(minLon/step)*step;lon<=maxLon+step;lon+=step){
-    const p=[lon+step/2,lat+step/2],inside=polysOf(f.feature).some(poly=>pointIn(p,poly[0])&&!poly.slice(1).some(h=>pointIn(p,h)));
-    let wet=false,depth=0;
-    if(inside){
-     const dist=south?(p[1]-minLat):(maxLon-p[0]);
-     const micro=.22*Math.sin(p[0]*91+p[1]*37)+.13*Math.cos(p[0]*53-p[1]*79);
-     const ground=Math.max(0,dist*24+micro);
-     depth=level-ground;wet=depth>0;
+   for(let gx=0;gx<=W;gx++){
+    const lon=minLon+(gx+.5)*stepX,lat=minLat+(gy+.5)*stepY;
+    const inside=gx<W&&rings.some(poly=>pointIn([lon,lat],poly[0])&&!poly.slice(1).some(h=>pointIn([lon,lat],h)));
+    const coastX=132+Math.round(3*Math.sin(gy/12)+2*Math.sin(gy/5));
+    const isWet=inside&&gx<coastX&&wet[gy][gx];
+    if(isWet&&!run)run={x:gx,depth:Math.max(0,level-terrain[gy][gx])};
+    if((!isWet||gx===W)&&run){
+     const x0=minLon+run.x*stepX,y0=minLat+gy*stepY,x1=minLon+gx*stepX,y1=y0+stepY;
+     const a=projection([x0,y1]),b=projection([x1,y0]),dep=run.depth;
+     const col=dep>.9?"#164b9b":dep>.55?"#1676c3":dep>.25?"#18a8cf":"#55d6d4";
+     parts.push('<rect x="'+a[0].toFixed(2)+'" y="'+a[1].toFixed(2)+'" width="'+Math.max(.5,b[0]-a[0]).toFixed(2)+'" height="'+Math.max(.5,b[1]-a[1]).toFixed(2)+'" fill="'+(layers.depth?col:"#269ac3")+'" opacity=".88"/>');
+     run=null;
     }
-    if(wet&&!run)run={start:lon,depth};
-    if((!wet||lon>maxLon)&&run){const a=projection([run.start,lat]),b=projection([lon,lat+step]);const dep=run.depth;const col=dep>.9?"#164b9b":dep>.55?"#1676c3":dep>.25?"#18a8cf":"#55d6d4";rows.push('<rect x="'+a[0].toFixed(1)+'" y="'+b[1].toFixed(1)+'" width="'+Math.max(1,b[0]-a[0]+.5).toFixed(1)+'" height="'+Math.max(1,a[1]-b[1]+.5).toFixed(1)+'" rx="1" fill="'+(layers.depth?col:"#269ac3")+'" opacity=".86"/>');run=null;}
    }
   }
-  return '<g class="cw-flood-cells" clip-path="url(#clip-'+f.id+')">'+rows.join("")+'</g>';
+  return '<g class="cw-flood-cells" clip-path="url(#clip-'+f.id+')">'+parts.join("")+'</g>';
  }
  function infraOverlay(f){
   if(!layers.infrastructure)return"";
@@ -77,7 +79,19 @@ const CWMap=(()=>{
  function applyView(){if(svgEl&&view)svgEl.setAttribute("viewBox",view.join(" "));}
  function fitState(){view=[0,0,900,900];applyView();}
  function fitDistrict(id){const f=features.find(x=>x.id===id);if(!f)return;const b=f.bbox,pad=Math.max(b.maxX-b.minX,b.maxY-b.minY)*.28+14;let x=b.minX-pad,y=b.minY-pad,w=b.maxX-b.minX+pad*2,h=b.maxY-b.minY+pad*2;const ar=1; if(w>h) y-= (w-h)/2,h=w;else x-=(h-w)/2,w=h;view=[x,y,w,h];applyView();}
- function render(id){const el=document.getElementById(id);if(!el)return;el.innerHTML='<div class="cw-map-frame">'+markup()+'<div class="cw-map-attribution">District boundaries · bundled 38-district GeoJSON · offline simulation overlays</div></div>';svgEl=el.querySelector("svg");applyView();svgEl.querySelectorAll(".cw-district").forEach(p=>p.addEventListener("click",()=>selectDistrict(p.dataset.district,true)));el.dataset.mapReady="true";}
+ function render(id){
+  const el=document.getElementById(id);if(!el)return;
+  el.innerHTML='<div class="cw-map-frame">'+markup()+'<div class="cw-map-attribution">District boundaries · bundled 38-district GeoJSON · local terrain simulation</div></div>';
+  svgEl=el.querySelector("svg");applyView();
+  svgEl.querySelectorAll(".cw-district").forEach(p=>p.addEventListener("click",()=>{if(!el._cwDragged)selectDistrict(p.dataset.district,true);}));
+  let drag=null;
+  svgEl.addEventListener("pointerdown",e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,view:view.slice()};el._cwDragged=false;svgEl.setPointerCapture(e.pointerId);});
+  svgEl.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)el._cwDragged=true;if(el._cwDragged){const r=svgEl.getBoundingClientRect(),sx=drag.view[2]/r.width,sy=drag.view[3]/r.height;view=[drag.view[0]-dx*sx,drag.view[1]-dy*sy,drag.view[2],drag.view[3]];applyView();}});
+  const endDrag=()=>{drag=null;setTimeout(()=>{el._cwDragged=false;},80);};
+  svgEl.addEventListener("pointerup",endDrag);svgEl.addEventListener("pointercancel",endDrag);
+  svgEl.addEventListener("wheel",e=>{e.preventDefault();const r=svgEl.getBoundingClientRect(),factor=e.deltaY<0?.86:1.16,px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;const nx=view[0]+view[2]*px,ny=view[1]+view[3]*py;view=[nx-(nx-view[0])*factor,ny-(ny-view[1])*factor,view[2]*factor,view[3]*factor];applyView();},{passive:false});
+  el.dataset.mapReady="true";
+ }
  function init(id){if(!readyPromise)readyPromise=Promise.all([CWData.ready,loadGeometry()]);return readyPromise.then(()=>{render(id);return true;});}
  function refresh(){document.querySelectorAll("#fullMap").forEach(el=>{if(el.dataset.mapReady==="true")render(el.id);});}
  function showScenario(v){level=Math.max(.5,Math.min(2,Number(v)||1));return Promise.resolve(CWData.simulate(level)).then(()=>{refresh();return CWData.loadScenario(level).catch(()=>null);});}
