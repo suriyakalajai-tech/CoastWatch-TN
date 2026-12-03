@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CoastWatch TN | Home</title>
   <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  
 </head>
 <body>
   <header class="site-header">
@@ -150,104 +150,12 @@
     <div>CoastWatch TN · Coastal Inundation Decision Support</div>
   </footer>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/simulation-data.js"></script><script src="/js/charts.js"></script>
   <script src="/js/theme.js"></script>
   <script src="/js/map.js"></script>
   <script>
-    let DISTRICT_ORDER = [];
-    let impactData = {};
-    let barChart, doughnutChart;
-    let currentSc = "1.0m";
-    const COLORS = ["#0b3d91","#3b82f6","#0ea5e9","#14b8a6","#f59e0b","#ef4444","#8b5cf6","#64748b"];
-
-    function isDark() {
-      return document.documentElement.getAttribute("data-theme") === "dark";
-    }
-    function chartDefaults() {
-      const dark = isDark();
-      return { color: dark ? "#e2e8f0" : "#1a2332", grid: dark ? "#334155" : "#e2e8f0" };
-    }
-
-    function buildCharts() {
-      const values = DISTRICT_ORDER.map(d => (impactData[currentSc] || {})[d.id] || 0);
-      const labels = DISTRICT_ORDER.map(d => d.name);
-      const opts = chartDefaults();
-      if (barChart) barChart.destroy();
-      if (doughnutChart) doughnutChart.destroy();
-
-      barChart = new Chart(document.getElementById("barChart"), {
-        type: "bar",
-        data: { labels, datasets: [{ label: "Affected km²", data: values, backgroundColor: COLORS, borderRadius: 4 }] },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: opts.color, maxRotation: 45 }, grid: { color: opts.grid } },
-            y: { ticks: { color: opts.color }, grid: { color: opts.grid }, beginAtZero: true }
-          }
-        }
-      });
-
-      doughnutChart = new Chart(document.getElementById("doughnutChart"), {
-        type: "doughnut",
-        data: { labels, datasets: [{ data: values, backgroundColor: COLORS, borderWidth: 2, borderColor: isDark() ? "#1e293b" : "#fff" }] },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { position: "right", labels: { color: opts.color, boxWidth: 12, font: { size: 11 } } } }
-        }
-      });
-    }
-
-    function updateStats() {
-      const impact = impactData[currentSc] || {};
-      let total = 0, topId = null, topVal = -1;
-      DISTRICT_ORDER.forEach(d => {
-        const v = impact[d.id] || 0;
-        total += v;
-        if (v > topVal) { topVal = v; topId = d.name; }
-      });
-      document.getElementById("statArea").textContent = total;
-      document.getElementById("statTop").textContent = topId || "—";
-      document.getElementById("statScenario").textContent = currentSc;
-    }
-
-    function setScenario(sc) {
-      currentSc = sc;
-      document.querySelectorAll("#homeChips .scenario-chip").forEach(c => {
-        c.classList.toggle("active", c.dataset.sc === sc);
-      });
-      updateStats();
-      buildCharts();
-      if (window.CWMap) CWMap.showScenario(sc);
-    }
-
-    async function init() {
-      for (const sc of ["0.5m","1.0m","1.5m","2.0m"]) {
-        const response=await fetch(`/api/impact?scenario=${sc}`), payload=await response.json();
-        impactData[sc]=Object.fromEntries((payload.data||[]).map(d=>[d.id,d.affected_km2]));
-        if(sc==="1.0m"){
-          DISTRICT_ORDER=payload.data.filter(d=>d.coastal).map(d=>({id:d.id,name:d.name}));
-          document.getElementById("statArea").textContent=payload.summary.affected_area_km2.toLocaleString();
-          document.getElementById("statTop").textContent=payload.summary.highest_impact;
-        }
-      }
-      setScenario("1.0m");
-      CWMap.init("homeMap", { zoom: 6 });
-      document.getElementById("homeChips").addEventListener("click", e => { if(e.target.classList.contains("scenario-chip")) setScenario(e.target.dataset.sc); });
-      const observer=new MutationObserver(()=>{if(impactData[currentSc])buildCharts();});
-      observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-    }
-    async function loadHomeLiveSnapshot() {
-      const status=document.getElementById("homeLiveStatus");
-      try {const data=await(await fetch("/api/live/conditions?district=chennai")).json();const c=data.weather.current||{},m=data.marine.hourly||{};let i=0;
-        document.getElementById("homeLiveTemp").textContent=`${c.temperature_2m} °C`;
-        document.getElementById("homeLiveWind").textContent=`${c.wind_speed_10m} km/h`;
-        document.getElementById("homeLiveWave").textContent=`${m.wave_height?.[i]} m`;
-        document.getElementById("homeLiveSST").textContent=`${m.sea_surface_temperature?.[i]} °C`;
-        status.textContent="MODEL OUTPUT";
-      } catch(err){status.textContent="Snapshot unavailable";}
-    }
-    document.addEventListener("DOMContentLoaded",()=>{init();loadHomeLiveSnapshot();});
-  </script>
+let currentSc="1.0m",barChart=null,doughnutChart=null;const $=id=>document.getElementById(id);function setScenario(sc){currentSc=sc;const level=parseFloat(sc);const all=CWData.rows(level),coastal=all.filter(d=>d.coastal);document.querySelectorAll("#homeChips .scenario-chip").forEach(c=>c.classList.toggle("active",c.dataset.sc===sc));const total=coastal.reduce((a,d)=>a+d.affected_km2,0),top=[...coastal].sort((a,b)=>b.affected_km2-a.affected_km2)[0];$("statArea").textContent=total.toFixed(1);$("statTop").textContent=top.name;$("statScenario").textContent=sc.replace("m"," m");if(barChart)barChart.destroy();if(doughnutChart)doughnutChart.destroy();barChart=new Chart($("barChart"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:[{label:"Affected km²",data:coastal.map(d=>d.affected_km2),backgroundColor:"#168b91"}]},options:{}});doughnutChart=new Chart($("doughnutChart"),{type:"doughnut",data:{labels:coastal.map(d=>d.name),datasets:[{data:coastal.map(d=>d.affected_km2)}]},options:{}});if(window.CWMap)CWMap.showScenario(sc);}
+document.addEventListener("DOMContentLoaded",()=>{CWMap.init("homeMap");$("homeChips").addEventListener("click",e=>{if(e.target.classList.contains("scenario-chip"))setScenario(e.target.dataset.sc);});setScenario("1.0m");const c=CWData.conditions("chennai");$("homeLiveTemp").textContent=c.temp+" °C";$("homeLiveWind").textContent=c.wind+" km/h";$("homeLiveWave").textContent=c.wave+" m";$("homeLiveSST").textContent=c.sst+" °C";$("homeLiveStatus").textContent="LOCAL SIMULATION";});
+</script>
 </body>
 </html>
