@@ -1,96 +1,52 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Interactive Map | CoastWatch TN</title>
-  <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-</head>
-<body>
-  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
-  <header class="site-header">
-    <div class="header-top">
-      <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
-      <span>Coastal Inundation Decision Support</span>
-    </div>
-    <div class="header-main">
-      <div class="brand">
-        <div class="brand-logo">CW</div>
-        <div class="brand-text">
-          <h1>CoastWatch TN</h1>
-          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
-        <div id="authArea"></div>
-      </div>
-    </div>
-    <nav class="main-nav">
-      <a href="/index.html">Home</a>
-      
-      
-      <a href="/scenario.html">Scenario Modelling</a>
-      <a href="/map.html" class="active">Interactive Map</a>
-      <a href="/ahp.html">Vulnerability (AHP)</a>
-      <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
-      <a href="/comparison.html">Comparison</a>
-      <a href="/reports.html">Reports</a>
-    </nav>
-  </header>
-
-  <main class="page-wrap">
-    <div class="page-header">
-      <div class="breadcrumb"><a href="/index.html">Home</a> / Interactive Map</div>
-      <h2>Interactive Coastal Map</h2>
-      <p class="lead">Explore all 38 district locator points and illustrative coastal impact overlays for the selected scenario.</p>
-    </div>
-
-    <div class="grid-2" style="grid-template-columns: 280px 1fr;">
-      <div class="layer-panel">
-        <h3 style="font-size:1rem; margin-bottom:0.75rem;">Layer Controls</h3>
-        <p class="text-muted" style="font-size:0.82rem; margin-bottom:0.75rem;">Simulated scenario overlays</p>
-        <label><input type="checkbox" id="lyr05" data-sc="0.5m"> 0.5 m SLR <span style="color:#3b82f6">■</span></label>
-        <label><input type="checkbox" id="lyr10" data-sc="1.0m"> 1.0 m SLR <span style="color:#f59e0b">■</span></label>
-        <label><input type="checkbox" id="lyr15" data-sc="1.5m"> 1.5 m SLR <span style="color:#ef4444">■</span></label>
-        <label><input type="checkbox" id="lyr20" data-sc="2.0m"> 2.0 m SLR <span style="color:#7c3aed">■</span></label>
-        <hr style="border:none; border-top:1px solid var(--border); margin:1rem 0;">
-        <p class="text-muted" style="font-size:0.8rem;">
-          Click district markers for names. Markers are approximate locations, not administrative boundaries.
-        </p>
-        <div class="mt-2">
-          <button class="btn btn-sm btn-outline" onclick="CWMap.getMap().setView([10.5,79.5],7)">Reset View</button>
-        </div>
-      </div>
-      <div>
-        <div class="map-container" style="height:560px;">
-          <div id="fullMap" style="width:100%;height:100%;"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="alert alert-info mt-2">
-      Base map: OpenStreetMap. Orange circles are illustrative simulation overlays, not surveyed boundaries or real flood extents.
-    </div>
-  </main>
-
-  <footer class="site-footer">
-    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
-  </footer>
-
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="/js/theme.js"></script>
-  <script src="/js/map.js"></script>
-  <script>
-    document.addEventListener("DOMContentLoaded", () => {
-      CWMap.init("fullMap", { zoom: 7 });
-      document.querySelectorAll(".layer-panel input[type=checkbox]").forEach(cb => {
-        cb.addEventListener("change", () => {
-          CWMap.toggleScenario(cb.dataset.sc, cb.checked);
-        });
-      });
-    });
-  </script>
-</body>
-</html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geospatial Explorer | CoastWatch TN</title>
+<link rel="stylesheet" href="/css/styles.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+.map-workspace{display:grid;grid-template-columns:270px minmax(0,1fr);gap:1rem}
+.map-stage{position:relative}.map-stage .map-container{height:650px}
+.map-key{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;padding:.9rem 0;color:var(--text-muted);font-size:.78rem}
+.key-item{display:flex;align-items:center;gap:.45rem}.key-dot{width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #789}
+.map-control-title{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--text-muted);font-weight:800;margin:1rem 0 .4rem}
+.layer-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.72rem .5rem;border-bottom:1px solid var(--border);font-size:.86rem}
+.layer-row input{accent-color:var(--accent);width:16px;height:16px}
+.map-kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-top:1rem}
+.map-kpi>div{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:.75rem}
+.map-kpi strong{display:block;font-size:1.2rem;letter-spacing:-.03em}.map-kpi span{font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em}
+@media(max-width:850px){.map-workspace{grid-template-columns:1fr}.map-stage .map-container{height:520px}}
+</style></head><body>
+<header class="site-header"><div class="header-top"><span class="brand-sub">Saveetha School of Engineering · BTA0117</span><span>Coastal Inundation Decision Support</span></div>
+<div class="header-main"><div class="brand"><div class="brand-logo">CW</div><div class="brand-text"><h1>CoastWatch TN</h1><p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p></div></div><div class="header-actions"><button class="theme-btn" id="themeToggle">🌙 Dark</button><div id="authArea"></div></div></div>
+<nav class="main-nav"><a href="/index.html">Overview</a><a href="/scenario.html">Scenario Modelling</a><a href="/map.html" class="active">Geospatial Explorer</a><a href="/live.html">Coastal Intelligence</a><a href="/ahp.html">Vulnerability (AHP)</a><a href="/topsis.html">Risk Ranking (TOPSIS)</a><a href="/comparison.html">Comparison</a><a href="/reports.html">Reports</a></nav></header>
+<main class="page-wrap">
+<div class="page-header"><div class="breadcrumb"><a href="/index.html">CoastWatch TN</a> / Geospatial Explorer</div><h2>Geospatial Explorer</h2><p class="lead">Explore coastal district reference points and compare modelled impact intensity across sea-level-rise scenarios.</p></div>
+<div class="map-workspace">
+<aside class="layer-panel">
+<h3>Map configuration</h3><div class="map-control-title">Sea-level-rise scenario</div>
+<label class="layer-row"><span>0.5 m scenario</span><input type="radio" name="scenario" value="0.5m"></label>
+<label class="layer-row"><span>1.0 m scenario</span><input type="radio" name="scenario" value="1.0m" checked></label>
+<label class="layer-row"><span>1.5 m scenario</span><input type="radio" name="scenario" value="1.5m"></label>
+<label class="layer-row"><span>2.0 m scenario</span><input type="radio" name="scenario" value="2.0m"></label>
+<div class="map-control-title">Map layers</div>
+<label class="layer-row"><span>District reference points</span><input type="checkbox" id="districtLayer" checked></label>
+<label class="layer-row"><span>Coastal impact indicators</span><input type="checkbox" id="impactLayer" checked></label>
+<div class="map-control-title">Map navigation</div><button class="btn btn-outline btn-block" id="resetView">Reset map extent</button>
+<div class="map-kpi"><div><strong id="coastalCount">—</strong><span>Coastal districts</span></div><div><strong id="totalArea">—</strong><span>Modelled km²</span></div><div><strong id="activeScenario">1.0 m</strong><span>Active scenario</span></div></div>
+</aside>
+<section class="map-stage card"><div class="flex-between"><h3> Tamil Nadu coastal region</h3><span class="live-status">Model view</span></div><div class="map-container"><div id="fullMap" style="width:100%;height:100%"></div></div>
+<div class="map-key"><span class="key-item"><i class="key-dot" style="background:#238b9b"></i>Lower relative impact</span><span class="key-item"><i class="key-dot" style="background:#d7b64a"></i>Moderate</span><span class="key-item"><i class="key-dot" style="background:#e28b36"></i>Elevated</span><span class="key-item"><i class="key-dot" style="background:#c2413b"></i>Highest relative impact</span></div>
+<p class="text-muted" style="font-size:.78rem">Marker positions identify district reference locations. Marker colour represents relative modelled impact within the selected scenario; markers are not flood-boundary polygons.</p></section>
+</div></main><footer class="site-footer">CoastWatch TN · Coastal Inundation Decision Support</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/js/theme.js"></script><script src="/js/map.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+ const map=CWMap.init("fullMap",{zoom:6});const reset=()=>map.fitBounds([[8.0,76.2],[13.6,80.5]]);
+ document.getElementById("resetView").addEventListener("click",reset);
+ document.querySelectorAll('input[name="scenario"]').forEach(el=>el.addEventListener("change",()=>{CWMap.showScenario(el.value);document.getElementById("activeScenario").textContent=el.value.replace("m"," m");loadSummary(el.value)}));
+ document.getElementById("districtLayer").addEventListener("change",e=>{if(e.target.checked){if(!map.hasLayer(window._cwDistricts)){} }});
+ document.getElementById("impactLayer").addEventListener("change",e=>{if(e.target.checked)CWMap.showScenario(document.querySelector('input[name="scenario"]:checked').value);else CWMap.toggleScenario("",false)});
+ loadSummary("1.0m");
+ async function loadSummary(sc){try{const p=await(await fetch("/api/impact?scenario="+encodeURIComponent(sc))).json();const rows=(p.data||[]).filter(x=>x.coastal);document.getElementById("coastalCount").textContent=rows.length;document.getElementById("totalArea").textContent=rows.reduce((s,x)=>s+(Number(x.affected_km2)||0),0).toFixed(1);document.getElementById("activeScenario").textContent=sc.replace("m"," m")}catch(e){}}
+});
+</script></body></html>
