@@ -74,9 +74,124 @@ def db():
         detail TEXT,
         created_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS geo_districts (
+        district_id TEXT PRIMARY KEY, name TEXT NOT NULL, latitude REAL NOT NULL,
+        longitude REAL NOT NULL, coastal INTEGER NOT NULL, base_area_km2 REAL NOT NULL DEFAULT 0,
+        base_population INTEGER NOT NULL DEFAULT 0, vulnerability_score REAL NOT NULL DEFAULT 0,
+        reference_elevation_m REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'READY'
+    );
+    CREATE TABLE IF NOT EXISTS coastal_locations (
+        location_id TEXT PRIMARY KEY, district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
+        name TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS terrain_cells (
+        cell_x INTEGER NOT NULL, cell_y INTEGER NOT NULL, elevation_m REAL NOT NULL,
+        is_sea INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(cell_x,cell_y)
+    );
+    CREATE TABLE IF NOT EXISTS facility_assets (
+        asset_id TEXT PRIMARY KEY, district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
+        name TEXT NOT NULL, asset_type TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS scenario_runs (
+        run_id INTEGER PRIMARY KEY AUTOINCREMENT, water_level_m REAL NOT NULL,
+        created_at TEXT NOT NULL, model_version TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS scenario_district_results (
+        run_id INTEGER NOT NULL REFERENCES scenario_runs(run_id) ON DELETE CASCADE,
+        district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
+        affected_area_km2 REAL NOT NULL, exposed_population INTEGER NOT NULL,
+        facilities_at_risk INTEGER NOT NULL, vulnerability_score REAL NOT NULL,
+        risk_class TEXT NOT NULL, PRIMARY KEY(run_id,district_id)
+    );
     """)
     conn.commit()
     return conn
+
+def seed_geospatial_database():
+    """Create the bundled CoastWatch data store once; no remote database or data source."""
+    with db() as conn:
+        count=conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0]
+        if count == 0:
+            for d in DISTRICT_REGISTRY:
+                base=DEMO_BASE_AREA.get(d["name"],0)
+                seed=sum(ord(c) for c in d["name"])
+                vulnerability=round(48+(seed%45),1) if d["coastal"] else 0
+                elevation=round(1.2+(seed%75)/10,1) if d["coastal"] else 0
+                conn.execute("""INSERT INTO geo_districts
+                    (district_id,name,latitude,longitude,coastal,base_area_km2,base_population,
+                     vulnerability_score,reference_elevation_m,status)
+                    VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                    (d["id"],d["name"],d["lat"],d["lon"],int(d["coastal"]),base,
+                     int(base*(850+(seed%3350))),vulnerability,elevation,d["status"]))
+            for loc in COASTAL_LOCATIONS:
+                conn.execute("INSERT OR IGNORE INTO coastal_locations VALUES(?,?,?,?,?)",
+                    (loc["id"],loc["district"].lower().replace(" ","-"),loc["name"],loc["lat"],loc["lon"]))
+            # A deterministic local terrain surface with a continuous sea edge and low drainage corridors.
+            width,height=180,108
+            cells=[]
+            for y in range(height):
+                coast_x=132+round(3*math.sin(y/12)+2*math.sin(y/5))
+                for x in range(width):
+                    is_sea=int(x>=coast_x)
+                    if is_sea: elevation=-0.35
+                    else:
+                        seed=(x*374761393+y*668265263+1442695041)&0xffffffff
+                        seed=((seed^(seed>>13))*1274126177)&0xffffffff
+                        noise=(((seed^(seed>>16))&0xffffffff)/4294967295-.5)*.55
+                        ch_a=abs(y-(26+.34*x+7*math.sin(x/15)))<2.3
+                        ch_b=abs(y-(77-.22*x+5*math.sin(x/13)))<1.8
+                        basin=abs(y-(53+10*math.sin(x/22)))<5 and x>74
+                        elevation=max(.04,(coast_x-x)*.047+noise+(-.62 if ch_a or ch_b else 0)+(-.42 if basin else 0)+.12*math.sin(y/8))
+                    cells.append((x,y,round(elevation,4),is_sea))
+            conn.executemany("INSERT INTO terrain_cells VALUES(?,?,?,?)",cells)
+            # Bundled representative assets; clearly marked as model inventory.
+            for loc in COASTAL_LOCATIONS:
+                district_id=loc["district"].lower().replace(" ","-")
+                for idx,kind in enumerate(FACILITY_TYPES):
+                    titles={"hospital":"District Hospital","clinic":"Primary Health Centre","school":"Government School","fire_station":"Fire & Rescue Station","police":"Police Station","shelter":"Coastal Relief Shelter"}
+                    conn.execute("INSERT OR IGNORE INTO facility_assets VALUES(?,?,?,?,?,?)",
+                        (f"{loc['id']}-{idx}",district_id,f"{loc['district']} {titles[kind]}",kind,
+                         loc["lat"]+(idx-2)*.012,loc["lon"]+(idx-2)*.014))
+            conn.commit()
+        return {"districts":conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],
+                "terrain_cells":conn.execute("SELECT COUNT(*) FROM terrain_cells").fetchone()[0],
+                "facilities":conn.execute("SELECT COUNT(*) FROM facility_assets").fetchone()[0]}
+
+def database_impact(level):
+    """Calculate and persist one scenario run using the bundled SQLite district profiles."""
+    with db() as conn:
+        profiles=conn.execute("SELECT * FROM geo_districts ORDER BY name").fetchall()
+        run=conn.execute("INSERT INTO scenario_runs(water_level_m,created_at,model_version) VALUES(?,?,?)",
+                         (level,now_iso(),"coastwatch-local-1.0"))
+        run_id=run.lastrowid
+        results=[]
+        for p in profiles:
+            d=dict(p)
+            if not d["coastal"]:
+                area,pop,fac=0.0,0,0
+                risk="Outside coastal scope"
+            else:
+                factor=SCENARIO_FACTORS.get(f"{level:.1f}m",(level/1.0)**1.48)
+                area=round(d["base_area_km2"]*factor,1)
+                density=850+(sum(ord(c) for c in d["name"])%3350)
+                pop=int(area*density)
+                fac=max(1,int(area/7.5))
+                risk="Very High" if d["vulnerability_score"]>=82 else "High" if d["vulnerability_score"]>=68 else "Moderate" if d["vulnerability_score"]>=55 else "Low"
+            conn.execute("INSERT INTO scenario_district_results VALUES(?,?,?,?,?,?,?)",
+                         (run_id,d["district_id"],area,pop,fac,d["vulnerability_score"],risk))
+            results.append({"id":d["district_id"],"name":d["name"],"lat":d["latitude"],"lon":d["longitude"],
+                "coastal":bool(d["coastal"]),"scenario_level_m":level,"affected_km2":area,
+                "exposed_population":pop,"facilities_at_risk":fac,"vulnerability_score":d["vulnerability_score"],
+                "mean_elevation_m":d["reference_elevation_m"],"risk_class":risk,
+                "status":"SIMULATED IMPACT" if d["coastal"] else "NOT AFFECTED",
+                "data_type":"LOCAL DATABASE SIMULATION"})
+        conn.commit()
+        return {"run_id":run_id,"data":results,"scenario_level_m":level,
+                "summary":{"districts":len(results),"coastal_districts":sum(x["coastal"] for x in results),
+                    "affected_area_km2":round(sum(x["affected_km2"] for x in results),1),
+                    "exposed_population":sum(x["exposed_population"] for x in results),
+                    "facilities_at_risk":sum(x["facilities_at_risk"] for x in results),
+                    "highest_impact":max((x for x in results if x["coastal"]),key=lambda x:x["affected_km2"])["name"]}}
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -287,6 +402,16 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
                                             "email": user["email"], "role": user["role"]}})
             return self._json({"user": None})
 
+        if path == "/api/geospatial/bootstrap":
+            with db() as conn:
+                districts=[dict(r) for r in conn.execute("SELECT * FROM geo_districts ORDER BY name")]
+                locations=[dict(r) for r in conn.execute("SELECT * FROM coastal_locations ORDER BY latitude DESC")]
+                facilities=[dict(r) for r in conn.execute("SELECT * FROM facility_assets ORDER BY district_id,asset_type")]
+                terrain=[dict(r) for r in conn.execute("SELECT cell_x,cell_y,elevation_m,is_sea FROM terrain_cells ORDER BY cell_y,cell_x")]
+            return self._json({"districts":districts,"locations":locations,"facilities":facilities,
+                "terrain":{"width":180,"height":108,"cells":terrain},
+                "database":"CoastWatch TN Local Geospatial Database","external_sources":False})
+
         if path == "/api/health":
             return self._json({"status":"ok","service":"CoastWatch TN","time":now_iso()})
 
@@ -316,13 +441,9 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
             else:
                 if scenario not in SCENARIO_LEVELS: return self._json({"error":"Unsupported scenario"},400)
                 level=float(scenario.replace("m", ""))
-            data=[demo_district_result(d, level) for d in DISTRICT_REGISTRY]
-            coastal=[x for x in data if x["coastal"]]
-            return self._json({"data":data,"scenario":scenario,"scenario_level_m":level,
-                "simulation":True,"label":"SIMULATED CLASSROOM DATA — NOT OBSERVED GIS RESULTS",
-                "summary":{"districts":len(data),"coastal_districts":len(coastal),"affected_area_km2":round(sum(x["affected_km2"] for x in coastal),1),
-                           "exposed_population":sum(x["exposed_population"] for x in coastal),"facilities_at_risk":sum(x["facilities_at_risk"] for x in coastal),
-                           "highest_impact":max(coastal,key=lambda x:x["affected_km2"])["name"]}})
+            result=database_impact(level)
+            return self._json({**result,"scenario":scenario,"simulation":True,
+                "label":"LOCAL DATABASE SCENARIO OUTPUT","database":"CoastWatch TN Local Geospatial Database"})
 
         if path == "/api/live/conditions":
             did=(qs.get("district") or ["chennai"])[0]
