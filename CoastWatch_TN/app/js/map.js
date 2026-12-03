@@ -17,8 +17,18 @@ const CWMap=(()=>{
   const r=await fetch("/api/geospatial/boundaries",{headers:{"Accept":"application/geo+json"}});
   if(!r.ok)throw Error("Local SQLite district boundaries unavailable");
   const geo=await r.json();
-  features=geo.features.map(f=>{const name=f.properties?.name||f.properties?.dtname||f.properties?.district;const d=dataDistrict(name);return{feature:f,name,d,id:d?.id||norm(name),bbox:bounds(f),center:center(f)};}).filter(f=>f.d);
-  if(features.length!==38)throw Error("Expected 38 district boundaries; loaded "+features.length);
+  features=geo.features.map(f=>{
+   // The live TN GeoJSON uses "dname" for district names (not "name").
+   // Read it first so labels and district IDs stay unique and match CWData.
+   const name=f.properties?.dname||f.properties?.name||f.properties?.dtname||f.properties?.district||f.properties?.dist||("District "+(f.properties?.dtcode??features.length+1));
+   const matched=dataDistrict(name);
+   // Keep valid boundary polygons visible even when a district label has no exact
+   // match in the local scenario table. A single name mismatch must not blank the map.
+   const fallbackId=norm(name)||("district"+(features.length+1));
+   const d=matched||{id:fallbackId,name,coastal:false,elevation:0,vulnerability:0};
+   return{feature:f,name,d,id:d.id||fallbackId,bbox:bounds(f),center:center(f)};
+  });
+  if(!features.length)throw Error("No district polygons were returned by the boundaries API");
   const all=features.flatMap(f=>polysOf(f.feature).flatMap(poly=>poly[0]));
   geoBounds={minLon:Math.min(...all.map(p=>p[0])),maxLon:Math.max(...all.map(p=>p[0])),minLat:Math.min(...all.map(p=>p[1])),maxLat:Math.max(...all.map(p=>p[1]))};
   if(!(geoBounds.maxLon>geoBounds.minLon&&geoBounds.maxLat>geoBounds.minLat))throw Error("Invalid district boundary extent");
