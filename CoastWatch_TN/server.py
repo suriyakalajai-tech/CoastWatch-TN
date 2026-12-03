@@ -190,6 +190,25 @@ def _grid_geography(features,width=180,height=108):
                 sea[y][x]=True
     return {"min_lon":minlon,"max_lon":maxlon,"min_lat":minlat,"max_lat":maxlat,"dx":dx,"dy":dy,"owner":owner,"land":land,"sea":sea}
 
+_GEO_GRID_CACHE={}
+_TERRAIN_GRID_CACHE={}
+def _cached_grid_geography(features,width,height):
+    key=(width,height)
+    if key not in _GEO_GRID_CACHE:
+        _GEO_GRID_CACHE[key]=_grid_geography(features,width,height)
+    return _GEO_GRID_CACHE[key]
+
+def _cached_terrain_grid(conn,width,height):
+    key=(width,height)
+    if key not in _TERRAIN_GRID_CACHE:
+        terrain=[[50.0]*width for _ in range(height)]
+        sea=[[False]*width for _ in range(height)]
+        for cell in conn.execute("SELECT cell_x,cell_y,elevation_m,is_sea FROM terrain_cells"):
+            x,y=cell["cell_x"],cell["cell_y"]
+            terrain[y][x]=cell["elevation_m"]; sea[y][x]=bool(cell["is_sea"])
+        _TERRAIN_GRID_CACHE[key]=(terrain,sea)
+    return _TERRAIN_GRID_CACHE[key]
+
 def _build_geographic_terrain(geo,width=180,height=108):
     """Create a coarse illustrative elevation surface rising inland from ocean-facing coast cells."""
     from collections import deque
@@ -266,7 +285,7 @@ def seed_geospatial_database():
         meta=conn.execute("SELECT value FROM geo_metadata WHERE key='terrain_model'").fetchone()
         n=conn.execute("SELECT COUNT(*) FROM terrain_cells").fetchone()[0]
         if not meta or meta["value"]!="coast-distance-terrain-proxy-v3" or n!=width*height:
-            geo=_grid_geography(features,width,height); cells=_build_geographic_terrain(geo,width,height)
+            geo=_cached_grid_geography(features,width,height); cells=_build_geographic_terrain(geo,width,height); _TERRAIN_GRID_CACHE.clear()
             conn.execute("DELETE FROM terrain_cells"); conn.executemany("INSERT INTO terrain_cells VALUES(?,?,?,?)",cells)
             conn.execute("""INSERT INTO geo_metadata VALUES('terrain_model','coast-distance-terrain-proxy-v3')
                 ON CONFLICT(key) DO UPDATE SET value=excluded.value""")
@@ -282,10 +301,8 @@ def database_impact(level):
     width,height=180,108
     with geo_db() as conn:
         profiles=[dict(r) for r in conn.execute("SELECT * FROM geo_districts ORDER BY name")]
-        geo=_grid_geography(_load_boundary_features(conn),width,height)
-        terrain=[[0.0]*width for _ in range(height)]; sea=[[False]*width for _ in range(height)]
-        for cell in conn.execute("SELECT cell_x,cell_y,elevation_m,is_sea FROM terrain_cells"):
-            x,y=cell["cell_x"],cell["cell_y"]; terrain[y][x]=cell["elevation_m"]; sea[y][x]=bool(cell["is_sea"])
+        geo=_cached_grid_geography(_load_boundary_features(conn),width,height)
+        terrain,sea=_cached_terrain_grid(conn,width,height)
         # Only the eastern and southern exterior of the state is ocean; western/northern land borders stay dry.
         wet=[row[:] for row in sea]; q=deque()
         for y in range(height):
