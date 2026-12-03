@@ -19,10 +19,10 @@ const CWMap=(function(){
   if(map)map.remove();map=L.map(id,{zoomControl:true}).setView(opts.center||[10.6,78.6],opts.zoom||6);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(map);
   districtLayer=L.layerGroup().addTo(map);impactLayer=L.layerGroup().addTo(map);
-  try{await loadGeometry();renderDistricts();}catch(e){console.warn(e);const fallback=await fetch("/api/districts").then(r=>r.json());fallback.districts.forEach(d=>L.circleMarker([d.lat,d.lon],{radius:4,color:"#0b8096",fillColor:"#0b8096",fillOpacity:.8}).bindPopup(esc(d.name)).addTo(districtLayer));}
+  try{await loadGeometry();renderDistricts();}catch(e){console.warn(e);const status=document.getElementById("mapStatus");if(status)status.textContent="District boundary layer unavailable";}
   showScenario(activeScenario);return map;
  }
- function renderDistricts(){districtLayer.clearLayers();geoLayer=L.geoJSON({type:"FeatureCollection",features:allFeatures},{style:styleFeature,onEachFeature:(f,l)=>{l.bindPopup(popupHtml(f));l.on({mouseover:e=>e.target.setStyle({weight:2.5,color:"#102b40",fillOpacity:impactVisible ? 0.92 : 0.08}),mouseout:e=>geoLayer.resetStyle(e.target),click:e=>e.target.openPopup()});}});geoLayer.addTo(districtLayer);}
+ function renderDistricts(){districtLayer.clearLayers();geoLayer=L.geoJSON({type:"FeatureCollection",features:allFeatures},{style:styleFeature,onEachFeature:(f,l)=>{l.bindPopup(popupHtml(f));l.on({mouseover:e=>e.target.setStyle({weight:2.5,color:"#102b40",fillOpacity:impactVisible ? 0.92 : 0.08}),mouseout:e=>geoLayer.resetStyle(e.target),click:e=>e.target.openPopup()});}});geoLayer.addTo(districtLayer);const status=document.getElementById("mapStatus");if(status)status.textContent=allFeatures.length+" district boundaries loaded";}
  async function showScenario(sc){
   activeScenario=sc;try{const p=await fetch("/api/impact?scenario="+encodeURIComponent(sc)).then(r=>r.json());activeData=p.data||[];renderDistricts();}catch(e){console.error(e);}
  }
