@@ -34,7 +34,12 @@
     const nav = document.querySelector(".main-nav");
     const header = document.querySelector(".header-main");
     if (!nav || !header || document.getElementById("cwSidebarToggle")) return;
-    [...nav.querySelectorAll("a")].forEach(a => a.dataset.label = a.textContent.trim());
+    const shortLabels = ["HM", "SC", "MAP", "SEA", "AHP", "TOP", "CMP", "RPT"];
+    [...nav.querySelectorAll("a")].forEach((a, i) => {
+      a.dataset.label = a.textContent.trim();
+      a.dataset.short = shortLabels[i] || a.textContent.trim().slice(0, 2).toUpperCase();
+      a.title = a.dataset.label;
+    });
     const toggle = document.createElement("button");
     toggle.type = "button";
     toggle.id = "cwSidebarToggle";
@@ -71,6 +76,13 @@
     overlay.addEventListener("click", () => {
       document.documentElement.classList.remove("cw-sidebar-open");
       toggle.setAttribute("aria-expanded", "false");
+    });
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && document.documentElement.classList.contains("cw-sidebar-open")) {
+        document.documentElement.classList.remove("cw-sidebar-open");
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.focus();
+      }
     });
     window.addEventListener("resize", render, { passive: true });
     render();
