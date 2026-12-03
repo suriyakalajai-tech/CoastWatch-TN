@@ -308,7 +308,7 @@ def database_impact(level):
         for y in range(height):
             for x in range(width):
                 if not sea[y][x] and terrain[y][x]<=level and any(
-                    not(0<=nx<width and 0<=ny<height) or sea[ny][nx]
+                    0<=nx<width and 0<=ny<height and sea[ny][nx]
                     for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
                     wet[y][x]=True; q.append((x,y))
         while q:
