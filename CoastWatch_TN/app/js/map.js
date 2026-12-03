@@ -64,7 +64,7 @@ const CWMap=(()=>{
  }
  function init(id,options={}){const s=makeMap(id);if(options.center)s.map.setView(options.center,options.zoom||7);return setup(s);}
  function showScenario(value){
-  const n=typeof value==="string"?parseFloat(value):Number(value),next=Math.max(.5,Math.min(2,Number.isFinite(n)?n:1));
+  const n=typeof value==="string"?parseFloat(value):Number(value),next=Math.max(.5,Math.min(10,Number.isFinite(n)?n:1));
   if(next===activeLevel&&lastScenario)return Promise.resolve(lastScenario);
   activeLevel=next;
   if(scenarioPromise&&scenarioPromise.level===next)return scenarioPromise;
@@ -103,7 +103,7 @@ const CWMap=(()=>{
  }
  async function setMapScenario(id,value){
   const s=instances.get(id);if(!s)return null;
-  const n=Number(value),level=Math.max(.5,Math.min(2,Number.isFinite(n)?n:1));
+  const n=Number(value),level=Math.max(.5,Math.min(10,Number.isFinite(n)?n:1));
   const result=window.CWData?.loadScenario?await window.CWData.loadScenario(level):{data:window.CWData.rows(level)};
   renderImpacts(s,{...result,data:result?.data||result?.rows||window.CWData.rows(level)});
   s.scenarioLevel=level;return result;
