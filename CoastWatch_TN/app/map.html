@@ -16,11 +16,14 @@
 <script src="/js/simulation-data.js"></script><script src="/js/theme.js"></script><script src="/js/map.js"></script><script>
 document.addEventListener("DOMContentLoaded",async()=>{
  let scenarioRequest=0;
- await CWData.ready;
  const $=id=>document.getElementById(id);
+ // Start the boundary-only first paint immediately while the bootstrap API
+ // loads in parallel; controls are populated once the data is ready.
+ const mapPromise=CWMap.init("fullMap");
+ await CWData.ready;
  const districts=CWData.districts.slice().sort((a,b)=>a.name.localeCompare(b.name));
  $("geoLocation").innerHTML=districts.map(d=>'<option value="'+d.id+'">'+d.name+(d.coastal?' · Coastal':'')+'</option>').join("");
- await CWMap.init("fullMap");
+ await mapPromise;
  function select(id,zoom=true){
   const d=districts.find(x=>x.id===id);if(!d)return;
   $("geoLocation").value=id;
