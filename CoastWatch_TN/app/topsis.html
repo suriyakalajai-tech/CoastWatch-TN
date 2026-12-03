@@ -217,7 +217,24 @@
       else alert("Saved successfully");
     });
 
-    document.addEventListener("DOMContentLoaded", () => { buildUI(); });
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        await CWData.ready;
+        initialRows = CWData.rows(1).filter(d => d.coastal);
+        const maxFacilities = Math.max(1, ...initialRows.map(d => Number(d.facilities_at_risk) || 0));
+        alts = initialRows.map(d => d.name);
+        initialMatrix = initialRows.map(d => [
+          Number(d.affected_km2) || 0,
+          (Number(d.exposed_population) || 0) / 1000,
+          ((Number(d.facilities_at_risk) || 0) / maxFacilities) * 10,
+          Number(d.mean_elevation_m ?? d.elevation) || 0
+        ]);
+        matrix = initialMatrix.map(row => [...row]);
+        buildUI();
+      } catch (err) {
+        document.getElementById("topsisBody").innerHTML = '<tr><td colspan="5">Could not load district data: ' + String(err.message || err) + '</td></tr>';
+      }
+    });
   </script>
 </body>
 </html>
