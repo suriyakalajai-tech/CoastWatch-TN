@@ -120,7 +120,7 @@ let currentScenario="1.0m",districtRows=[],scenarioChart=null,scenarioMap=null,d
 const $=id=>document.getElementById(id);
 const boundaryUrl="https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/IND/ADM2/geoBoundaries-IND-ADM2_simplified.geojson";
 const clean=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"");
-const alias=s=>({"kanyakumari":"kanniyakumari","villupuram":"viluppuram","thiruvallur":"tiruvallur","kanchipuram":"kancheepuram","tuticorin":"thoothukudi"}[clean(s)]||clean(s));
+const alias=s=>({"kanyakumari":"kanniyakumari","villupuram":"viluppuram","thiruvallur":"tiruvallur","kanchipuram":"kancheepuram","tuticorin":"thoothukudi","thenilgiris":"nilgiris"}[clean(s)]||clean(s));
 function impactColour(row,max){if(!row||!row.coastal)return "#dce4ec";const p=(Number(row.affected_km2)||0)/(max||1);return p>=.72?"#b9423d":p>=.45?"#df8739":p>=.22?"#d6b84e":"#218b91";}
 async function loadScenario(){
  scenarioMap=L.map("scenarioMap").setView([10.6,78.6],6);
