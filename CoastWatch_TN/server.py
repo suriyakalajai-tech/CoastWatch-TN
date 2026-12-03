@@ -320,18 +320,23 @@ def database_impact(level):
         profiles=[dict(r) for r in conn.execute("SELECT * FROM geo_districts ORDER BY name")]
         geo=_cached_grid_geography(_load_boundary_features(conn),width,height)
         terrain,sea=_cached_terrain_grid(conn,width,height)
-        # Only the eastern and southern exterior of the state is ocean; western/northern land borders stay dry.
+        # Flood extent is scoped to the 14 designated coastal districts. This
+        # prevents legacy boundary geometry for inland districts (notably the
+        # Kancheepuram split) from being misread as a coastal flood corridor.
+        coastal_ids={d["district_id"] for d in profiles if d["coastal"]}
+        coastal_land=[[bool(geo["land"][y][x] and geo["owner"][y][x] in coastal_ids)
+                       for x in range(width)] for y in range(height)]
         wet=[row[:] for row in sea]; q=deque()
         for y in range(height):
             for x in range(width):
-                if not sea[y][x] and terrain[y][x]<=level and any(
+                if coastal_land[y][x] and terrain[y][x]<=level and any(
                     0<=nx<width and 0<=ny<height and sea[ny][nx]
                     for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
                     wet[y][x]=True; q.append((x,y))
         while q:
             x,y=q.popleft()
             for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)):
-                if 0<=nx<width and 0<=ny<height and not wet[ny][nx] and geo["land"][ny][nx] and terrain[ny][nx]<=level:
+                if 0<=nx<width and 0<=ny<height and not wet[ny][nx] and coastal_land[ny][nx] and terrain[ny][nx]<=level:
                     wet[ny][nx]=True; q.append((nx,ny))
         totals={d["district_id"]:0 for d in profiles}; counts=totals.copy(); areas={d["district_id"]:0.0 for d in profiles}; wetareas=areas.copy()
         for y in range(height):
@@ -347,7 +352,7 @@ def database_impact(level):
             x=int((asset["longitude"]-geo["min_lon"])/geo["dx"]); y=int((geo["max_lat"]-asset["latitude"])/geo["dy"])
             if 0<=x<width and 0<=y<height and wet[y][x]: facilities[asset["district_id"]]=facilities.get(asset["district_id"],0)+1
         run=conn.execute("INSERT INTO scenario_runs(water_level_m,created_at,model_version) VALUES(?,?,?)",
-            (level,now_iso(),"coast-connected-demo-3.2")); run_id=run.lastrowid; results=[]
+            (level,now_iso(),"coast-connected-demo-3.3")); run_id=run.lastrowid; results=[]
         for d in profiles:
             did=d["district_id"]; ratio=counts[did]/max(1,totals[did]); area=round(wetareas[did],2); pop=round(d["base_population"]*ratio)
             score=d["vulnerability_score"]
@@ -367,9 +372,10 @@ def database_impact(level):
             "grid":{"width":width,"height":height,"bounds":{"min_lon":geo["min_lon"],"max_lon":geo["max_lon"],"min_lat":geo["min_lat"],"max_lat":geo["max_lat"]}},
             "wet_cells":wet_cells,
             "land_mask":["".join("1" if v else "0" for v in row) for row in geo["land"]],
+            "coastal_mask":["".join("1" if v else "0" for v in row) for row in coastal_land],
             "sea_mask":["".join("1" if v else "0" for v in row) for row in sea],
             "terrain_grid":[[round(v,3) for v in row] for row in terrain],
-            "model_method":"Connected 4-neighbour inundation on a coarse illustrative coastal-gradient grid; not an observed DEM or engineering flood model.",
+            "model_method":"Connected 4-neighbour inundation restricted to designated coastal districts on a coarse illustrative terrain proxy; not an observed DEM or engineering flood model.",
             "summary":{"districts":len(results),"coastal_districts":len(coast),"impacted_districts":len(impacted),
                 "affected_area_km2":round(sum(r["affected_km2"] for r in results),2),
                 "exposed_population":sum(r["exposed_population"] for r in results),
