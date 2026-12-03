@@ -184,7 +184,7 @@ async function setScenario(sc){
  }catch(err){if(id===homeScenarioSeq){$("statArea").textContent="Unavailable";$("statTop").textContent="—";}}
 }
 document.addEventListener("DOMContentLoaded",async()=>{
- await CWData.ready;await CWMap.init("homeMap");
+ await CWData.ready;await CWMap.init("homeMap",{visibility:{facilities:false}});
  $("homeChips").addEventListener("click",e=>{const chip=e.target.closest(".scenario-chip");if(chip)setScenario(chip.dataset.sc);});
  await setScenario("1.0m");
  const c=CWData.conditions("chennai");$("homeLiveTemp").textContent=c.temp+" °C";$("homeLiveWind").textContent=c.wind+" km/h";$("homeLiveWave").textContent=c.wave+" m";$("homeLiveSST").textContent=c.sst+" °C";$("homeLiveStatus").textContent="LOCAL SIMULATION · NOT LIVE OBSERVATIONS";
