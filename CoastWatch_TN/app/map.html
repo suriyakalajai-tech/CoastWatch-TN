@@ -8,13 +8,14 @@
 <section class="geo-kpis"><article><span>MODELLED INUNDATION</span><b id="geoArea">—</b><small>km² · coastal grid</small></article><article><span>EXPOSED POPULATION</span><b id="geoPopulation">—</b><small>estimated people</small></article><article><span>FACILITIES AT RISK</span><b id="geoFacilities">—</b><small>local inventory</small></article><article><span>ACTIVE WATER LEVEL</span><b id="geoLevel">+1.0 m</b><small>scenario parameter</small></article></section>
 <section class="geo-workspace"><aside class="geo-panel"><div class="geo-panel-head"><div><small>MAP CONFIGURATION</small><h2>Layers & controls</h2></div><button id="geoReset" class="icon-btn">↺</button></div>
 <div class="geo-control-group"><label for="geoSlider">Sea-level rise <strong id="geoSliderLabel">+1.0 m</strong></label><input id="geoSlider" type="range" min=".5" max="2" step=".1" value="1"><div class="geo-range"><span>0.5 m</span><span>2.0 m</span></div></div>
-<div class="geo-control-group"><div class="geo-section-label">MAP LAYERS</div><label class="geo-layer"><span><i class="layer-swatch inundation"></i><span><b>Inundation extent</b><small>Connected flooded cells</small></span></span><input type="checkbox" data-layer="inundation" checked></label><label class="geo-layer"><span><i class="layer-swatch depth"></i><span><b>Water depth</b><small>Relative depth bands</small></span></span><input type="checkbox" data-layer="depth" checked></label><label class="geo-layer"><span><i class="layer-swatch elevation"></i><span><b>Elevation</b><small>Terrain gradient</small></span></span><input type="checkbox" data-layer="elevation"></label><label class="geo-layer"><span><i class="layer-swatch infrastructure"></i><span><b>Built environment</b><small>Roads and building context</small></span></span><input type="checkbox" data-layer="infrastructure" checked></label><label class="geo-layer"><span><i class="layer-swatch coastline"></i><span><b>Coastline</b><small>Shoreline reference</small></span></span><input type="checkbox" data-layer="coastline" checked></label></div>
+<div class="geo-control-group"><div class="geo-section-label">MAP LAYERS</div><label class="geo-layer"><span><i class="layer-swatch inundation"></i><span><b>Inundation extent</b><small>Connected flooded cells</small></span></span><input type="checkbox" data-layer="inundation" checked></label><label class="geo-layer"><span><i class="layer-swatch depth"></i><span><b>Water depth</b><small>Relative depth bands</small></span></span><input type="checkbox" data-layer="depth" checked></label><label class="geo-layer"><span><i class="layer-swatch elevation"></i><span><b>Elevation</b><small>Terrain gradient</small></span></span><input type="checkbox" data-layer="elevation"></label><label class="geo-layer"><span><i class="layer-swatch infrastructure"></i><span><b>Representative facilities</b><small>Illustrative local asset markers</small></span></span><input type="checkbox" data-layer="infrastructure" checked></label><label class="geo-layer"><span><i class="layer-swatch coastline"></i><span><b>Coastline</b><small>Shoreline reference</small></span></span><input type="checkbox" data-layer="coastline" checked></label></div>
 <div class="geo-control-group"><div class="geo-section-label">SELECT DISTRICT · ALL 38</div><select id="geoLocation" class="form-control"></select><div id="geoSelection" class="geo-selection">Choose any Tamil Nadu district to inspect its profile.</div></div>
 <div class="geo-control-group"><div class="geo-section-label">INUNDATION LEGEND</div><div class="geo-legend"><span><i style="background:#55d6d4"></i>Shallow</span><span><i style="background:#18a8cf"></i>Moderate</span><span><i style="background:#1769cf"></i>Deep</span><span><i style="background:#123f9b"></i>Highest</span></div></div><div class="geo-panel-foot">BUNDLED LOCAL DATA · NO REMOTE MAP SERVICES</div></aside>
 <div class="geo-map-card"><div class="geo-map-top"><div><b>TAMIL NADU · STATEWIDE DISTRICT VIEW</b><small id="geoMapStatus">38 geographic district polygons · local simulation</small></div><div class="geo-map-actions"><button id="geoZoomIn">＋</button><button id="geoZoomOut">−</button><button id="geoZoomReset">⌂</button></div></div><div id="fullMap" class="geo-map-canvas"></div><div class="geo-map-bottom"><span><i class="land"></i>Land</span><span><i class="shore"></i>Shoreline</span><span><i class="flood"></i>Modelled inundation</span><small>Bundled Tamil Nadu district boundaries · all five layers rendered on the same map</small></div></div></section>
 <section class="geo-insight"><div><small>MODEL RESPONSE</small><h2 id="geoInsightTitle">Scenario impact summary</h2><p id="geoInsight">Changing the water level recalculates connected low-elevation cells and updates the overlay.</p></div><a href="/scenario.html">Open scenario analysis ↗</a></section></main>
 <script src="/js/simulation-data.js"></script><script src="/js/theme.js"></script><script src="/js/map.js"></script><script>
 document.addEventListener("DOMContentLoaded",async()=>{
+ let scenarioRequest=0;
  await CWData.ready;
  const $=id=>document.getElementById(id);
  const districts=CWData.districts.slice().sort((a,b)=>a.name.localeCompare(b.name));
@@ -23,19 +24,30 @@ document.addEventListener("DOMContentLoaded",async()=>{
  function select(id,zoom=true){
   const d=districts.find(x=>x.id===id);if(!d)return;
   $("geoLocation").value=id;
-  const row=CWData.rows(Number($("geoSlider").value)).find(x=>x.id===id);
+  const row=CWMap.getRows().find(x=>x.id===id);
   $("geoSelection").innerHTML="<b>"+d.name+"</b><br>"+(d.coastal?"Coastal district":"Inland district")+"<br>Vulnerability: "+d.vulnerability+"/100<br>Reference elevation: "+(d.elevation||"Modelled terrain")+" m";
   $("geoInsightTitle").textContent=d.name+" district profile";
   $("geoInsight").textContent=(d.coastal?"Coastal district · ":"Inland district · ")+"Vulnerability score "+d.vulnerability+"/100. Modelled affected area: "+(row?.affected_km2||0)+" km². Select a sea-level scenario to update the coastal simulation.";
   CWMap.selectDistrict(id,zoom);
  }
- function refresh(v,zoom=true){
-  const level=Number(v),sim=CWData.simulate(level);
-  $("geoArea").textContent=sim.totalArea.toFixed(1);$("geoPopulation").textContent=sim.population.toLocaleString();$("geoFacilities").textContent=sim.facilities.toLocaleString();
+ async function refresh(v,zoom=true){
+  const level=Number(v),request=++scenarioRequest;
   $("geoLevel").textContent="+"+level.toFixed(1)+" m";$("geoSlider").value=level;$("geoSliderLabel").textContent="+"+level.toFixed(1)+" m";$("geoScenario").value=level;
-  $("geoMapStatus").textContent="38 districts · "+sim.landWetCells.toLocaleString()+" connected coastal grid cells";
-  CWMap.showScenario(level);
-  select($("geoLocation").value||"chennai",zoom);
+  $("geoMapStatus").textContent="Calculating district-aligned scenario…";
+  try{
+   const result=await CWMap.showScenario(level);
+   if(request!==scenarioRequest)return;
+   const summary=result.summary||{};
+   $("geoArea").textContent=Number(summary.affected_area_km2||0).toFixed(2);
+   $("geoPopulation").textContent=Number(summary.exposed_population||0).toLocaleString();
+   $("geoFacilities").textContent=Number(summary.facilities_at_risk||0).toLocaleString();
+   $("geoMapStatus").textContent="38 district polygons · "+Number(result.connected_land_cells||0).toLocaleString()+" inundated grid cells";
+   select($("geoLocation").value||"chennai",zoom);
+  }catch(err){
+   if(request!==scenarioRequest)return;
+   $("geoMapStatus").textContent="Scenario unavailable · "+String(err.message||err);
+   $("geoInsight").textContent="The local geospatial database could not calculate this scenario. Check the server and bundled district boundary data.";
+  }
  }
  $("geoScenario").addEventListener("change",e=>refresh(e.target.value));
  $("geoSlider").addEventListener("input",e=>refresh(e.target.value));
@@ -43,7 +55,7 @@ document.addEventListener("DOMContentLoaded",async()=>{
  $("geoReset").addEventListener("click",()=>{document.querySelectorAll("[data-layer]").forEach(c=>{c.checked=["inundation","depth","infrastructure","coastline"].includes(c.dataset.layer);CWMap.toggleLayer(c.dataset.layer,c.checked);});refresh(1);CWMap.resetZoom();});
  $("geoLocation").addEventListener("change",e=>select(e.target.value));
  $("geoZoomIn").onclick=()=>CWMap.zoomBy(.15);$("geoZoomOut").onclick=()=>CWMap.zoomBy(-.15);$("geoZoomReset").onclick=()=>CWMap.resetZoom();
- document.addEventListener("cw:district",e=>{if(e.detail?.id&&$("geoLocation").value!==e.detail.id){$("geoLocation").value=e.detail.id;const d=e.detail.district;if(d){const row=CWData.rows(Number($("geoSlider").value)).find(x=>x.id===d.id);$("geoSelection").innerHTML="<b>"+d.name+"</b><br>"+(d.coastal?"Coastal district":"Inland district")+"<br>Vulnerability: "+d.vulnerability+"/100<br>Reference elevation: "+(d.elevation||"Modelled terrain")+" m";$("geoInsightTitle").textContent=d.name+" district profile";$("geoInsight").textContent="Modelled affected area: "+(row?.affected_km2||0)+" km². Scenario results are calculated from the bundled local terrain model.";}}});
+ document.addEventListener("cw:district",e=>{if(e.detail?.id&&$("geoLocation").value!==e.detail.id){$("geoLocation").value=e.detail.id;const d=e.detail.district;if(d){const row=CWMap.getRows().find(x=>x.id===d.id);$("geoSelection").innerHTML="<b>"+d.name+"</b><br>"+(d.coastal?"Coastal district":"Inland district")+"<br>Vulnerability: "+d.vulnerability+"/100<br>Reference elevation: "+(d.elevation||"Modelled terrain")+" m";$("geoInsightTitle").textContent=d.name+" district profile";$("geoInsight").textContent="Modelled affected area: "+(row?.affected_km2||0)+" km². District results use the same boundary-aligned grid shown on the map; terrain remains illustrative.";}}});
  refresh(1,false);
 });
 </script></body></html>
