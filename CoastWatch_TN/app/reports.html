@@ -58,7 +58,7 @@
         <label style="font-weight:400;"><input type="checkbox" id="secMethod" checked> Methodology Notes</label><br>
         <label style="font-weight:400;"><input type="checkbox" id="secLimit" checked> Limitations & Disclaimer</label>
       </div>
-      <a class="btn btn-outline" href="/api/report.pdf?scenario=1.0m">Download district status PDF</a><a class="btn btn-outline" href="/api/export/districts.csv">Download district CSV</a><button class="btn" id="btnGen">Generate Report</button>
+      <a class="btn btn-outline" href="/scenario.html">Open scenario results</a><button class="btn" id="btnGen">Generate Report</button>
       <button class="btn btn-outline" id="btnPrint">Print / Save as PDF</button>
     </div>
 
@@ -80,7 +80,7 @@
     <div>CoastWatch TN · Coastal Inundation Decision Support</div>
   </footer>
 
-  <script src="/js/theme.js"></script>
+  <script src="/js/simulation-data.js"></script><script src="/js/theme.js"></script>
   <script>
     function buildReport() {
       let t = "";
@@ -112,15 +112,15 @@
       if (document.getElementById("secMethod").checked) {
         t += "3. METHODOLOGY NOTES\n";
         t += "-".repeat(40) + "\n";
-        t += "Module 1 – Scenario Modelling: elevation-threshold concept + spatial connectivity idea.\n";
+        t += "Module 1 – Scenario Modelling: local synthetic terrain grid, coastal connectivity flood-fill and water-level threshold.\n";
         t += "Module 2 – AHP: pairwise comparison → geometric-mean weights → Consistency Ratio.\n";
         t += "Module 3 – TOPSIS: normalised weighted decision matrix → ideal solutions → closeness ranking.\n\n";
       }
       if (document.getElementById("secLimit").checked) {
         t += "4. LIMITATIONS & DISCLAIMER\n";
         t += "-".repeat(40) + "\n";
-        t += "No high-resolution DEM, hydrodynamic model or validated exposure dataset is used in this\n";
-        t += "The report summarises district impact indicators for the selected scenario.\n";
+        t += "The terrain grid, population exposure and facility inventory are bundled synthetic simulation inputs, not a surveyed DEM or verified exposure dataset.\n";
+        t += "The model uses connected low-elevation grid cells and is intended for classroom demonstration only.\n";
         t += "Results must not be used for real-world planning, insurance or emergency decisions.\n";
         t += "AHP and TOPSIS tools are computationally correct but depend on user-supplied judgments.\n\n";
       }
