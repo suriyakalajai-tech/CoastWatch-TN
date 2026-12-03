@@ -479,7 +479,8 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
             else:
                 if scenario not in SCENARIO_LEVELS: return self._json({"error":"Unsupported scenario"},400)
                 level=float(scenario.replace("m", ""))
-            seed_geospatial_database()\n            seed_geospatial_database()\n            result=database_impact(level)
+            seed_geospatial_database()
+            result=database_impact(level)
             return self._json({**result,"scenario":scenario,"simulation":True,
                 "label":"LOCAL DATABASE SCENARIO OUTPUT","database":"CoastWatch TN Local Geospatial Database"})
 
