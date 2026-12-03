@@ -172,7 +172,7 @@
           msg.innerHTML = '<span style="color:var(--danger);font-weight:600;">✗ Inconsistent (CR ≥ 0.10) — revise pairwise judgments</span>';
         }
         // Store for possible TOPSIS use
-        window.lastAHPWeights = result.weights;
+        window.lastAHPWeights = result.weights; localStorage.setItem('coastwatch-ahp-weights', JSON.stringify(result.weights));
       } catch (err) {
         alert("Error: " + err.message);
       }
