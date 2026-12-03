@@ -51,35 +51,39 @@ const CWMap=(()=>{
   const a=projection([lon0,lat0]),b=projection([lon1,lat1]);
   return{x:a[0],y:b[1],w:Math.max(.35,b[0]-a[0]),h:Math.max(.35,a[1]-b[1])};
  }
- function floodOverlay(f){
+ function globalGridRange(){
+  const dx=(geoBounds.maxLon-geoBounds.minLon)/CWData.W,dy=(geoBounds.maxLat-geoBounds.minLat)/CWData.H;
+  return{dx,dy,x0:0,x1:CWData.W-1,y0:0,y1:CWData.H-1};
+ }
+ function floodOverlay(){
   if(!layers.inundation&&!layers.depth)return"";
-  const terrain=CWData.terrain,range=gridRange(f),parts=[];
-  for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
+  const terrain=CWData.terrain,range=globalGridRange(),parts=[];
+  for(let gy=0;gy<CWData.H;gy++)for(let gx=0;gx<CWData.W;gx++){
    if(!wetCellSet.has(gy*CWData.W+gx))continue;
-   const rect=cellRect(gx,gy,range),dep=Math.max(0,level-Number(terrain[gy][gx]||0));
+   const rect=cellRect(gx,gy,range),dep=Math.max(0,level-Number(terrain[gy]?.[gx]||0));
    const col=layers.depth?(dep>.9?"#164b9b":dep>.55?"#1676c3":dep>.25?"#18a8cf":"#55d6d4"):"#269ac3";
-   parts.push('<rect x="'+rect.x.toFixed(2)+'" y="'+rect.y.toFixed(2)+'" width="'+rect.w.toFixed(2)+'" height="'+rect.h.toFixed(2)+'" fill="'+col+'" opacity=".88"/>');
+   parts.push('<rect x="'+rect.x.toFixed(2)+'" y="'+rect.y.toFixed(2)+'" width="'+rect.w.toFixed(2)+'" height="'+rect.h.toFixed(2)+'" fill="'+col+'"/>');
   }
-  return '<g class="cw-flood-cells" clip-path="url(#clip-'+f.id+')">'+parts.join("")+'</g>';
+  return '<g class="cw-flood-cells" clip-path="url(#cw-state-clip)" opacity=".88">'+parts.join("")+'</g>';
  }
  function infraOverlay(f){
   if(!layers.infrastructure)return"";
   const markers=(CWData.facilities||[]).filter(a=>norm(a.district||"")===norm(f.name)||norm(a.district||"")===norm(f.d?.name)).map(a=>{const p=projection([a.lon,a.lat]);return'<rect x="'+(p[0]-2.3)+'" y="'+(p[1]-2.3)+'" width="4.6" height="4.6" rx=".7" fill="#a65e3d" stroke="#fff" stroke-width=".8"><title>'+esc(a.name)+' · illustrative local asset</title></rect>';}).join("");
   return '<g clip-path="url(#clip-'+f.id+')">'+markers+'</g>';
  }
- function terrainOverlay(f){
+ function terrainOverlay(){
   if(!layers.elevation)return"";
-  const terrain=CWData.terrain,range=gridRange(f),cells=[];
-  for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
+  const terrain=CWData.terrain,range=globalGridRange(),cells=[];
+  for(let gy=0;gy<CWData.H;gy++)for(let gx=0;gx<CWData.W;gx++){
    const rect=cellRect(gx,gy,range),value=Number(terrain[gy]?.[gx]??0);
-   cells.push('<rect x="'+rect.x.toFixed(2)+'" y="'+rect.y.toFixed(2)+'" width="'+rect.w.toFixed(2)+'" height="'+rect.h.toFixed(2)+'" fill="'+elevationColor({elevation:value})+'" opacity=".72"><title>Illustrative local grid elevation: '+value.toFixed(2)+' m</title></rect>');
+   cells.push('<rect x="'+rect.x.toFixed(2)+'" y="'+rect.y.toFixed(2)+'" width="'+rect.w.toFixed(2)+'" height="'+rect.h.toFixed(2)+'" fill="'+elevationColor({elevation:value})+'"/>');
   }
-  return '<g class="cw-elevation-cells" clip-path="url(#clip-'+f.id+')">'+cells.join("")+'</g>';
+  return '<g class="cw-elevation-cells" clip-path="url(#cw-state-clip)" opacity=".72">'+cells.join("")+'</g>';
  }
- function coastlineOverlay(f){
+ function coastlineOverlay(){
   if(!layers.coastline)return"";
-  const terrain=CWData.terrain,range=gridRange(f),segments=[];
-  for(let gy=range.y0;gy<=range.y1;gy++)for(let gx=range.x0;gx<=range.x1;gx++){
+  const terrain=CWData.terrain,range=globalGridRange(),segments=[];
+  for(let gy=0;gy<CWData.H;gy++)for(let gx=0;gx<CWData.W;gx++){
    if(Number(terrain[gy]?.[gx]??50)<0)continue;
    const r=cellRect(gx,gy,range),x=r.x,y=r.y,w=r.w,h=r.h;
    if(Number(terrain[gy]?.[gx-1]??50)<0)segments.push("M"+x.toFixed(2)+" "+y.toFixed(2)+"V"+(y+h).toFixed(2));
@@ -87,20 +91,27 @@ const CWMap=(()=>{
    if(Number(terrain[gy-1]?.[gx]??50)<0)segments.push("M"+x.toFixed(2)+" "+y.toFixed(2)+"H"+(x+w).toFixed(2));
    if(Number(terrain[gy+1]?.[gx]??50)<0)segments.push("M"+x.toFixed(2)+" "+(y+h).toFixed(2)+"H"+(x+w).toFixed(2));
   }
-  return '<g class="cw-coastline" clip-path="url(#clip-'+f.id+')"><path d="'+segments.join("")+'" fill="none" stroke="#1596b1" stroke-width="1.7" stroke-linecap="round"/></g>';
+  return '<g class="cw-coastline" clip-path="url(#cw-state-clip)"><path d="'+segments.join("")+'" fill="none" stroke="#087e9b" stroke-width="2.1" stroke-linecap="round"/></g>';
+ }
+ function infrastructureOverlay(){
+  if(!layers.infrastructure)return"";
+  const markers=(CWData.facilities||[]).map(a=>{const p=projection([a.lon,a.lat]);return'<circle cx="'+p[0].toFixed(2)+'" cy="'+p[1].toFixed(2)+'" r="2.8" fill="#a65e3d" stroke="#fff" stroke-width="1"><title>'+esc(a.name)+' · illustrative local asset</title></circle>';}).join("");
+  return '<g clip-path="url(#cw-state-clip)">'+markers+'</g>';
  }
  function districtMarkup(f){
-  const selected=f.id===selectedId(),d=f.d,base=layers.elevation?elevationColor(d):(d.coastal?"#d5dfd0":"#dfe5d9");
-  return '<g class="cw-district-group"><defs><clipPath id="clip-'+f.id+'"><path d="'+geoPath(f)+'"/></clipPath></defs><path class="cw-district" data-district="'+esc(f.id)+'" d="'+geoPath(f)+'" fill="'+base+'" stroke="'+(selected?"#ed8b35":"#ffffff")+'" stroke-width="'+(selected?3.1:1.35)+'" stroke-linejoin="round"><title>'+esc(f.name)+'</title></path>'+terrainOverlay(f)+floodOverlay(f)+infraOverlay(f)+coastlineOverlay(f)+'<text class="cw-map-label" x="'+f.center[0]+'" y="'+f.center[1]+'" text-anchor="middle" dominant-baseline="middle" font-size="'+(selected?10:8.4)+'" font-weight="'+(selected?850:650)+'" fill="#263a43" stroke="#f8faf6" stroke-width="2.8" paint-order="stroke" pointer-events="none">'+esc(f.name)+'</text></g>';
+  const selected=f.id===selectedId(),base=f.d.coastal?"#dce9e4":"#e8eee7",path=geoPath(f);
+  return '<g class="cw-district-group"><path class="cw-district" data-district="'+esc(f.id)+'" d="'+path+'" fill="'+base+'" stroke="'+(selected?"#e58a35":"#fff")+'" stroke-width="'+(selected?3:1.25)+'" stroke-linejoin="round"><title>'+esc(f.name)+'</title></path><text class="cw-map-label" x="'+f.center[0]+'" y="'+f.center[1]+'" text-anchor="middle" dominant-baseline="middle" font-size="'+(selected?10:8.4)+'" font-weight="'+(selected?850:650)+'" fill="#263a43" stroke="#fff" stroke-width="2.8" paint-order="stroke" pointer-events="none">'+esc(f.name)+'</text></g>';
  }
  function selectedId(){return selected;}
  function markup(){
-  const defs='<defs><linearGradient id="cw-terrain-gradient" x1="100%" y1="0" x2="0%" y2="0%"><stop offset="0%" stop-color="#c6d5a4"/><stop offset="48%" stop-color="#b8b68b"/><stop offset="100%" stop-color="#8f9b78"/></linearGradient><filter id="cw-map-shadow"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#5a6b6c" flood-opacity=".18"/></filter></defs>';
+  const paths=features.map(geoPath);
+  const defs='<defs><clipPath id="cw-state-clip"><path d="'+paths.join("")+'" fill-rule="evenodd" clip-rule="evenodd"/></clipPath><filter id="cw-map-shadow"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#5a6b6c" flood-opacity=".14"/></filter></defs>';
   const state=features.map(districtMarkup).join("");
-  const sea='<rect width="900" height="900" fill="#e6f1f3"/><text x="700" y="430" fill="#8aaeb9" font-size="16" letter-spacing="3" font-weight="700" transform="rotate(90 700 430)">BAY OF BENGAL</text><text x="85" y="835" fill="#8aaeb9" font-size="13" letter-spacing="2">ARABIAN SEA</text>';
+  const overlays=terrainOverlay()+floodOverlay()+coastlineOverlay()+infrastructureOverlay();
+  const sea='<rect width="900" height="900" fill="#eaf4f6"/><path d="M650 120 Q690 260 675 420 T700 760" fill="none" stroke="#c8e1e7" stroke-width="2"/><text x="700" y="430" fill="#78a7b4" font-size="16" letter-spacing="3" font-weight="700" transform="rotate(90 700 430)">BAY OF BENGAL</text><text x="85" y="835" fill="#78a7b4" font-size="13" letter-spacing="2">ARABIAN SEA</text>';
   const compass='<g transform="translate(820 105)"><circle r="24" fill="#fff" opacity=".86" stroke="#d3e0e2"/><path d="M0 -16L5 3L0 0L-5 3Z" fill="#1e5267"/><text y="36" text-anchor="middle" font-size="10" fill="#34566a" font-weight="800">N</text></g>';
   const scale='<g transform="translate(65 815)"><path d="M0 0H70M0 -4V4M70 -4V4" stroke="#385563" stroke-width="2"/><text x="35" y="17" text-anchor="middle" font-size="10" fill="#385563">~50 km</text></g>';
-  return '<svg class="cw-map-svg cw-state-svg" viewBox="0 0 900 900" role="img" aria-label="Tamil Nadu geographic map showing all 38 districts and local simulation overlays">'+defs+sea+'<g filter="url(#cw-map-shadow)">'+state+'</g>'+compass+scale+'</svg>';
+  return '<svg class="cw-map-svg cw-state-svg" viewBox="0 0 900 900" role="img" aria-label="Tamil Nadu geographic map showing all 38 districts and local simulation overlays">'+defs+sea+'<g filter="url(#cw-map-shadow)">'+state+'</g>'+overlays+compass+scale+'</svg>';
  }
  function applyView(){if(svgEl&&view)svgEl.setAttribute("viewBox",view.join(" "));}
  function fitState(){view=[0,0,900,900];applyView();}
