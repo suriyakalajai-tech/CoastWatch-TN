@@ -32,3 +32,14 @@ No remote database, map tile service, boundary download or live data feed is req
 ## Scientific scope
 
 The terrain grid and facility inventory are locally generated academic simulation inputs. They are not a surveyed digital elevation model, official administrative boundary dataset, or verified asset register. The map therefore represents a connected terrain-grid simulation, not a validated real-world flood forecast. Replace these inputs with appropriately licensed and documented local GIS datasets before making real-world hazard claims.
+
+
+## Bundled district geometry
+
+- Source asset: [India GeoJSON Assets, v1](https://github.com/Hari31416/india-geojson-assets)
+- Bundled file: `app/data/tamil-nadu-districts.geojson.gz.b64`
+- The compressed display geometry contains 38 Tamil Nadu district features.
+- On first database initialization, `server.py` decodes the bundled file and imports each feature into the `district_boundaries` SQLite table.
+- The map reads `/api/geospatial/boundaries`, which is served by this same CoastWatch server from SQLite. No third-party server or map download is contacted at runtime.
+
+The district geometry is an administrative reference layer from the cited community-maintained asset, not a claim of official survey-grade boundaries. The elevation grid, facility inventory, road context and inundation output remain academic simulation inputs and must not be interpreted as verified hazard data.
