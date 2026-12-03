@@ -712,3 +712,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .geo-impact-table .coastal-cell{color:var(--accent);font-weight:700}
 .geo-impact-table .inland-cell{color:var(--text-muted)}
 @media(max-width:700px){.geo-table-head{align-items:flex-start;flex-direction:column}.geo-impact-table{padding:.75rem}.geo-table-head>span{white-space:normal}}
+
+
+/* Responsive chart host: keep every plot inside its card and prevent SVG overflow. */
+.cw-chart-wrap{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden}
+.cw-chart-wrap>svg{display:block;width:100%;height:100%;min-height:0;max-height:100%;overflow:hidden;flex:1 1 auto}
+.cw-chart-legend{flex:0 0 auto;max-height:48px;overflow:auto}
+.cw-chart-doughnut{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:1rem;width:100%;height:100%;min-height:0;overflow:hidden}
+.cw-chart-doughnut>svg{width:min(58%,230px);height:100%;max-height:230px;flex:0 1 230px}
+.cw-chart-doughnut .cw-chart-legend{flex:1;max-height:100%;overflow:auto}
+canvas.cw-chart-source{max-width:100%}
+@media(max-width:650px){.cw-chart-doughnut{flex-direction:column}.cw-chart-doughnut .cw-chart-legend{flex-direction:row;max-height:72px}}
