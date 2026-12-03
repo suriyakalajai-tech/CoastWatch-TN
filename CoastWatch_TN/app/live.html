@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live Coastal Intelligence | CoastWatch TN</title>
+  <title>Coastal Conditions Simulation | CoastWatch TN</title>
   <link rel="stylesheet" href="/css/styles.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  
   <style>
     .live-status{display:inline-flex;align-items:center;gap:.45rem;font-size:.82rem;font-weight:650;padding:.35rem .65rem;border-radius:20px;background:var(--accent-light);color:var(--accent)}
     .live-dot{width:8px;height:8px;border-radius:50%;background:#16a34a;display:inline-block}.live-dot.off{background:#d97706}
@@ -22,7 +22,7 @@
   <div class="header-top"><span class="brand-sub">Saveetha School of Engineering · BTA0117</span><span>Coastal Inundation Decision Support</span></div>
   <div class="header-main"><div class="brand"><div class="brand-logo">CW</div><div class="brand-text"><h1>CoastWatch TN</h1><p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p></div></div><div class="header-actions"><button class="theme-btn" id="themeToggle">🌙 Dark</button><div id="authArea"></div></div></div>
   <nav class="main-nav">
-    <a href="/index.html">Home</a><a href="/scenario.html">Scenario Modelling</a><a href="/map.html">Interactive Map</a><a href="/live.html" class="active">Live Coastal Data</a><a href="/ahp.html">Vulnerability (AHP)</a><a href="/topsis.html">Risk Ranking (TOPSIS)</a><a href="/comparison.html">Comparison</a><a href="/reports.html">Reports</a>
+    <a href="/index.html">Home</a><a href="/scenario.html">Scenario Modelling</a><a href="/map.html">Interactive Map</a><a href="/live.html" class="active">Coastal Conditions Simulation</a><a href="/ahp.html">Vulnerability (AHP)</a><a href="/topsis.html">Risk Ranking (TOPSIS)</a><a href="/comparison.html">Comparison</a><a href="/reports.html">Reports</a>
   </nav>
 </header>
 <main class="page-wrap">
@@ -59,14 +59,14 @@
   <section class="card"><h3>Next 24 Hours — Marine Forecast</h3><p class="live-note mb-1">Forecast wave height and wind speed from the selected location's nearest model grid cells.</p><div style="height:280px;position:relative"><canvas id="forecastChart"></canvas></div></section>
 
   <div class="grid-2">
-    <section class="card"><div class="flex-between"><h3>Point Elevation Lookup</h3><button class="btn btn-sm btn-outline" id="elevationBtn">Get elevation</button></div><div class="metric-value" id="elevationValue">— <span class="metric-unit">m</span></div><p class="live-note" id="elevationNote">On-demand ASTER 30 m elevation lookup through OpenTopoData. A single point sample is not a substitute for a DEM raster or inundation model.</p></section>
-    <section class="card"><div class="flex-between"><h3>Nearby Public Facilities</h3><select id="facilityCategory" class="form-control" style="max-width:210px"><option value="all">All mapped facilities</option><option value="hospital">Hospitals</option><option value="clinic">Clinics</option><option value="school">Schools</option><option value="fire_station">Fire stations</option><option value="police">Police stations</option><option value="shelter">Shelters</option></select><button class="btn btn-sm btn-outline" id="facilitiesBtn">Load facilities</button></div><div class="live-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:.8rem 0"><div><div class="metric-label">Facilities found</div><div class="metric-value" id="facilityCount">—</div></div><div><div class="metric-label">Hospitals / clinics</div><div class="metric-value" id="healthCount">—</div></div><div><div class="metric-label">Schools</div><div class="metric-value" id="schoolCount">—</div></div></div><p class="live-note" id="facilitySourceNote">OpenStreetMap coverage depends on community mapping.</p><div class="facility-list" id="facilityList"><p class="live-note">Facility records have not been requested.</p></div></section>
+    <section class="card"><div class="flex-between"><h3>Point Elevation Lookup</h3><button class="btn btn-sm btn-outline" id="elevationBtn">Get elevation</button></div><div class="metric-value" id="elevationValue">— <span class="metric-unit">m</span></div><p class="live-note" id="elevationNote">Preloaded reference elevation from the local simulation dataset.</p></section>
+    <section class="card"><div class="flex-between"><h3>Nearby Public Facilities</h3><select id="facilityCategory" class="form-control" style="max-width:210px"><option value="all">All mapped facilities</option><option value="hospital">Hospitals</option><option value="clinic">Clinics</option><option value="school">Schools</option><option value="fire_station">Fire stations</option><option value="police">Police stations</option><option value="shelter">Shelters</option></select><button class="btn btn-sm btn-outline" id="facilitiesBtn">Load facilities</button></div><div class="live-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:.8rem 0"><div><div class="metric-label">Facilities found</div><div class="metric-value" id="facilityCount">—</div></div><div><div class="metric-label">Hospitals / clinics</div><div class="metric-value" id="healthCount">—</div></div><div><div class="metric-label">Schools</div><div class="metric-value" id="schoolCount">—</div></div></div><p class="live-note" id="facilitySourceNote">Preloaded illustrative facility inventory.</p><div class="facility-list" id="facilityList"><p class="live-note">Facility records have not been requested.</p></div></section>
   </div>
 
-  <section class="card"><h3>Coastal Reference Map</h3><p class="live-note mb-1" id="mapLocationLabel">The map will show the selected coastal reference location.</p><div class="map-container" style="height:420px"><div id="liveMap" style="height:100%;width:100%"></div></div><p class="live-note mt-1">The marker and map centre follow the selected district/reference location above. Map tiles are supplied by OpenStreetMap. Facility completeness depends on community mapping; absence from the map does not mean a facility does not exist.</p></section>
+  <section class="card"><h3>Coastal Reference Map</h3><p class="live-note mb-1" id="mapLocationLabel">The map will show the selected coastal reference location.</p><div class="map-container" style="height:420px"><div id="liveMap" style="height:100%;width:100%"></div></div><p class="live-note mt-1">The marker and map centre follow the selected district/reference location above. The map uses local schematic district geometry and requires no map tiles. Facility completeness depends on community mapping; absence from the map does not mean a facility does not exist.</p></section>
   <section class="alert alert-info"><strong>Data integrity note:</strong> All displayed weather, marine, elevation and facility values are model output. They are included to demonstrate how a live-data interface behaves. These are not official hazard warnings, tide-gauge readings, validated evacuation inventories or operational forecasts. ExistScenario inundation and exposure outputs are presented as district-level model estimates.</section>
-  <p class="live-note">Attribution: OpenStreetMap basemap attribution applies; dashboard conditions and facility context are available for the selected coastal location.</p>
+  <p class="live-note">All map geometry, conditions and facility records are stored locally in the project.</p>
 </main>
 <footer class="site-footer"><div>CoastWatch TN · Coastal Inundation Decision Support</div></footer>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/js/theme.js"></script><script src="/js/live.js"></script>
+<script src="/js/simulation-data.js"></script><script src="/js/charts.js"></script><script src="/js/theme.js"></script><script src="/js/map.js"></script><script src="/js/live.js"></script>
 </body></html>
