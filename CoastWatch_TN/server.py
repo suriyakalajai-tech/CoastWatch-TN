@@ -190,12 +190,36 @@ def _grid_geography(features,width=180,height=108):
                 sea[y][x]=True
     return {"min_lon":minlon,"max_lon":maxlon,"min_lat":minlat,"max_lat":maxlat,"dx":dx,"dy":dy,"owner":owner,"land":land,"sea":sea}
 
+_GEO_GRID_CACHE={}
+_TERRAIN_GRID_CACHE={}
+def _cached_grid_geography(features,width,height):
+    key=(width,height)
+    if key not in _GEO_GRID_CACHE:
+        _GEO_GRID_CACHE[key]=_grid_geography(features,width,height)
+    return _GEO_GRID_CACHE[key]
+
+def _cached_terrain_grid(conn,width,height):
+    key=(width,height)
+    if key not in _TERRAIN_GRID_CACHE:
+        terrain=[[50.0]*width for _ in range(height)]
+        sea=[[False]*width for _ in range(height)]
+        for cell in conn.execute("SELECT cell_x,cell_y,elevation_m,is_sea FROM terrain_cells"):
+            x,y=cell["cell_x"],cell["cell_y"]
+            terrain[y][x]=cell["elevation_m"]; sea[y][x]=bool(cell["is_sea"])
+        _TERRAIN_GRID_CACHE[key]=(terrain,sea)
+    return _TERRAIN_GRID_CACHE[key]
+
 def _build_geographic_terrain(geo,width=180,height=108):
+    """Create a coarse illustrative elevation surface rising inland from ocean-facing coast cells."""
     from collections import deque
-    land=geo["land"]; dist=[[10**6]*width for _ in range(height)]; q=deque()
+    land=geo["land"]; sea=geo["sea"]
+    dist=[[10**6]*width for _ in range(height)]; q=deque()
+    # Seed only land cells touching the mapped ocean mask. Inland state/district borders
+    # must never be treated as shorelines.
     for y in range(height):
         for x in range(width):
-            if land[y][x] and any(not(0<=nx<width and 0<=ny<height) or not land[ny][nx] for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
+            if land[y][x] and any(0<=nx<width and 0<=ny<height and sea[ny][nx]
+                for nx,ny in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
                 dist[y][x]=0; q.append((x,y))
     while q:
         x,y=q.popleft()
@@ -205,13 +229,22 @@ def _build_geographic_terrain(geo,width=180,height=108):
     cells=[]
     for y in range(height):
         for x in range(width):
-            if geo["sea"][y][x]: elev=-.35; sea=1
-            elif not land[y][x]: elev=50.0; sea=0
+            if sea[y][x]:
+                elev=-0.35; is_sea=1
+            elif not land[y][x]:
+                elev=50.0; is_sea=0
             else:
-                n=(x*374761393+y*668265263+1442695041)&0xffffffff; n=((n^(n>>13))*1274126177)&0xffffffff
-                noise=(((n^(n>>16))&0xffffffff)/4294967295-.5)*.16
-                elev=max(.1,round(.18+dist[y][x]*.72+noise,4)); sea=0
-            cells.append((x,y,elev,sea))
+                # Smooth alongshore variation means not every coastal cell is equally low.
+                # This is a classroom terrain proxy, not a measured DEM.
+                alongshore=0.22+0.78*(0.5+0.5*math.sin(y*0.19+x*0.035))
+                ridge=0.38*abs(math.sin((x+11)*0.047)*math.cos((y+7)*0.061))
+                n=(x*374761393+y*668265263+1442695041)&0xffffffff
+                n=((n^(n>>13))*1274126177)&0xffffffff
+                noise=(((n^(n>>16))&0xffffffff)/4294967295-.5)*.10
+                inland=max(0,dist[y][x])
+                elev=max(0.08,round(alongshore+inland*0.58+ridge+noise,3))
+                is_sea=0
+            cells.append((x,y,elev,is_sea))
     return cells
 
 def seed_geospatial_database():
@@ -251,10 +284,10 @@ def seed_geospatial_database():
                     (f"{loc['id']}-{idx}",did,f"{loc['district']} {titles[kind]}",kind,loc["lat"]+(idx-2)*.012,loc["lon"]+(idx-2)*.014))
         meta=conn.execute("SELECT value FROM geo_metadata WHERE key='terrain_model'").fetchone()
         n=conn.execute("SELECT COUNT(*) FROM terrain_cells").fetchone()[0]
-        if not meta or meta["value"]!="boundary-distance-grid-v2" or n!=width*height:
-            geo=_grid_geography(features,width,height); cells=_build_geographic_terrain(geo,width,height)
+        if not meta or meta["value"]!="coast-distance-terrain-proxy-v3" or n!=width*height:
+            geo=_cached_grid_geography(features,width,height); cells=_build_geographic_terrain(geo,width,height); _TERRAIN_GRID_CACHE.clear()
             conn.execute("DELETE FROM terrain_cells"); conn.executemany("INSERT INTO terrain_cells VALUES(?,?,?,?)",cells)
-            conn.execute("""INSERT INTO geo_metadata VALUES('terrain_model','boundary-distance-grid-v2')
+            conn.execute("""INSERT INTO geo_metadata VALUES('terrain_model','coast-distance-terrain-proxy-v3')
                 ON CONFLICT(key) DO UPDATE SET value=excluded.value""")
         conn.commit()
         return {"database":str(GEO_DB.relative_to(ROOT)),"districts":conn.execute("SELECT COUNT(*) FROM geo_districts").fetchone()[0],
@@ -268,10 +301,8 @@ def database_impact(level):
     width,height=180,108
     with geo_db() as conn:
         profiles=[dict(r) for r in conn.execute("SELECT * FROM geo_districts ORDER BY name")]
-        geo=_grid_geography(_load_boundary_features(conn),width,height)
-        terrain=[[0.0]*width for _ in range(height)]; sea=[[False]*width for _ in range(height)]
-        for cell in conn.execute("SELECT cell_x,cell_y,elevation_m,is_sea FROM terrain_cells"):
-            x,y=cell["cell_x"],cell["cell_y"]; terrain[y][x]=cell["elevation_m"]; sea[y][x]=bool(cell["is_sea"])
+        geo=_cached_grid_geography(_load_boundary_features(conn),width,height)
+        terrain,sea=_cached_terrain_grid(conn,width,height)
         # Only the eastern and southern exterior of the state is ocean; western/northern land borders stay dry.
         wet=[row[:] for row in sea]; q=deque()
         for y in range(height):
@@ -299,7 +330,7 @@ def database_impact(level):
             x=int((asset["longitude"]-geo["min_lon"])/geo["dx"]); y=int((geo["max_lat"]-asset["latitude"])/geo["dy"])
             if 0<=x<width and 0<=y<height and wet[y][x]: facilities[asset["district_id"]]=facilities.get(asset["district_id"],0)+1
         run=conn.execute("INSERT INTO scenario_runs(water_level_m,created_at,model_version) VALUES(?,?,?)",
-            (level,now_iso(),"boundary-grid-demo-2.0")); run_id=run.lastrowid; results=[]
+            (level,now_iso(),"coast-connected-demo-3.0")); run_id=run.lastrowid; results=[]
         for d in profiles:
             did=d["district_id"]; ratio=counts[did]/max(1,totals[did]); area=round(wetareas[did],2); pop=round(d["base_population"]*ratio)
             score=d["vulnerability_score"]
@@ -318,6 +349,10 @@ def database_impact(level):
         return {"run_id":run_id,"data":results,"scenario_level_m":level,"connected_land_cells":len(wet_cells),
             "grid":{"width":width,"height":height,"bounds":{"min_lon":geo["min_lon"],"max_lon":geo["max_lon"],"min_lat":geo["min_lat"],"max_lat":geo["max_lat"]}},
             "wet_cells":wet_cells,
+            "land_mask":["".join("1" if v else "0" for v in row) for row in geo["land"]],
+            "sea_mask":["".join("1" if v else "0" for v in row) for row in sea],
+            "terrain_grid":[[round(v,3) for v in row] for row in terrain],
+            "model_method":"Connected 4-neighbour inundation on a coarse illustrative coastal-gradient grid; not an observed DEM or engineering flood model.",
             "summary":{"districts":len(results),"coastal_districts":len(coast),"impacted_districts":len(impacted),
                 "affected_area_km2":round(sum(r["affected_km2"] for r in results),2),
                 "exposed_population":sum(r["exposed_population"] for r in results),

@@ -14,3 +14,7 @@ This package is an academic simulation. The 38-district registry and approximate
 | TOPSIS indicators | Shared simulated coastal district indicators | Synthetic inputs, actual TOPSIS calculation | Ranking module |
 
 The package does not contain official district boundary polygons, a DEM raster, verified facility data, observed weather/marine measurements, population exposure datasets or validated flood extents. All simulated indicators are visibly disclosed in the UI and in generated reports. They are for demonstrating application workflows only and must not be used as real-world evidence.
+
+
+## Coastal inundation raster (CoastWatch TN model v3)
+The browser map renders the connected land cells returned by the local /api/impact scenario endpoint. The server uses a four-neighbour flood-fill from ocean-adjacent cells over a 180 × 108 grid aligned to the bundled district boundaries. The classroom terrain proxy is generated from distance inland from the modelled ocean-facing boundary, with a small smooth alongshore variation. It is not sourced from a surveyed digital elevation model, LiDAR, tide-gauge record, or hydrodynamic model. Water-depth bands are calculated as scenario water level minus proxy cell elevation for connected wet cells. These outputs are suitable only for demonstrating GIS layer interaction and scenario concepts, not for real-world damage estimates, evacuation decisions, or coastal engineering.
