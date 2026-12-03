@@ -813,3 +813,34 @@ td { line-height: 1.45; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Homepage coastal intelligence hero */
+.home-hero {
+  display:grid;
+  grid-template-columns:minmax(0,1.6fr) minmax(220px,.8fr);
+  gap:2rem;
+  align-items:center;
+  padding:clamp(1.5rem,3.5vw,3rem);
+  margin:0 0 .75rem;
+  color:#f5fbff;
+  border-radius:18px;
+  background:linear-gradient(118deg,#082d50 0%,#0b5272 62%,#087e83 100%);
+  box-shadow:0 14px 32px rgba(8,45,80,.18);
+  overflow:hidden;
+}
+.home-hero-eyebrow {font-size:.7rem;font-weight:800;letter-spacing:.13em;color:#9be4e6;margin-bottom:.85rem}
+.home-hero h2 {max-width:760px;font-size:clamp(1.8rem,3.4vw,2.7rem);line-height:1.12;letter-spacing:-.035em;margin:0 0 .9rem}
+.home-hero p {max-width:720px;color:#d2e7ef;font-size:.98rem;line-height:1.65}
+.home-hero-actions {display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.35rem}
+.home-hero .btn {background:#f4fbff;color:#0a4564;border-color:#f4fbff}
+.home-hero .btn:hover {background:#dff3f6;color:#07374e}
+.home-hero .btn-outline {background:transparent;color:#f4fbff;border-color:#8dc7d1}
+.home-hero .btn-outline:hover {background:#ffffff1a;color:#fff}
+.home-hero-facts {display:grid;gap:.7rem}
+.home-hero-facts div {display:flex;align-items:baseline;gap:.8rem;padding:.8rem 1rem;border:1px solid #ffffff30;border-radius:10px;background:#ffffff12}
+.home-hero-facts strong {font-size:1.7rem;line-height:1;color:#fff;min-width:2.2rem}
+.home-hero-facts span {font-size:.8rem;color:#d5e9ef}
+.home-data-note {font-size:.76rem;color:var(--text-muted);margin:0 0 1.2rem;padding:.2rem .15rem}
+@media(max-width:760px){.home-hero{grid-template-columns:1fr;gap:1.25rem;padding:1.35rem}.home-hero-facts{grid-template-columns:1fr 1fr 1fr;gap:.45rem}.home-hero-facts div{display:block;padding:.7rem .6rem}.home-hero-facts strong{display:block;margin-bottom:.35rem}.home-hero-facts span{font-size:.68rem}}
+@media(max-width:420px){.home-hero-facts{grid-template-columns:1fr}.home-hero-facts div{display:flex;align-items:baseline}}
