@@ -310,7 +310,7 @@ def database_impact(level):
             results.append({"id":did,"name":d["name"],"lat":d["latitude"],"lon":d["longitude"],"coastal":bool(d["coastal"]),
                 "scenario_level_m":level,"affected_km2":area,"exposed_population":pop,"facilities_at_risk":fac,
                 "vulnerability_score":score,"mean_elevation_m":d["reference_elevation_m"],"risk_class":risk,"status":status,
-                "data_type":"ILLUSTRATIVE BOUNDARY-ALIGNED GRID SIMULATION","district_grid_cells":totals[did],"inundated_grid_cells":counts[did]})
+                "data_type":"LOCAL DATABASE SIMULATION","model_method":"ILLUSTRATIVE BOUNDARY-ALIGNED GRID; NOT OBSERVED DEM DATA","district_grid_cells":totals[did],"inundated_grid_cells":counts[did]})
         conn.commit()
         coast=[r for r in results if r["coastal"]]
         wet_cells=[[x,y] for y in range(height) for x in range(width) if wet[y][x] and not sea[y][x]]
