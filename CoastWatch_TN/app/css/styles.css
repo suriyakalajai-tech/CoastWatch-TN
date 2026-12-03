@@ -844,3 +844,32 @@ td { line-height: 1.45; }
 .home-data-note {font-size:.76rem;color:var(--text-muted);margin:0 0 1.2rem;padding:.2rem .15rem}
 @media(max-width:760px){.home-hero{grid-template-columns:1fr;gap:1.25rem;padding:1.35rem}.home-hero-facts{grid-template-columns:1fr 1fr 1fr;gap:.45rem}.home-hero-facts div{display:block;padding:.7rem .6rem}.home-hero-facts strong{display:block;margin-bottom:.35rem}.home-hero-facts span{font-size:.68rem}}
 @media(max-width:420px){.home-hero-facts{grid-template-columns:1fr}.home-hero-facts div{display:flex;align-items:baseline}}
+
+
+/* Final desktop workspace sizing and consistent Leaflet canvas sizing */
+@media (min-width: 821px) {
+  .page-wrap {
+    width: calc(100% - 244px);
+    max-width: 1680px;
+    margin-left: 244px;
+    margin-right: 0;
+  }
+}
+#scenarioMap, #liveMap, #compareMapA, #compareMapB, #fullMap {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+}
+.map-container, .compare-map {
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+}
+.compare-map { height: clamp(360px, 46vh, 560px); }
+.leaflet-container { width: 100%; height: 100%; min-height: inherit; }
+.geo-map-canvas { min-width: 0; }
+@media (max-width: 820px) {
+  .page-wrap { width: 100%; max-width: none; margin: 0; }
+  .compare-map { height: 380px; }
+}
