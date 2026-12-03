@@ -488,3 +488,52 @@ tr:hover td { background: rgba(11,61,145,0.04); }
 
 .demo-ribbon{background:#fff4d6;color:#805600;border-bottom:1px solid #f3d58b;text-align:center;padding:.48rem .8rem;font-size:.76rem;font-weight:750;letter-spacing:.035em;position:relative;z-index:1001}
 [data-theme="dark"] .demo-ribbon{background:#3b2d12;color:#ffe3a0;border-color:#6b501e}
+
+
+/* ===== CoastWatch TN visual refresh ===== */
+:root{
+ --bg:#f3f6fa;--bg-card:#fff;--bg-header:#101d32;--bg-header-dark:#0a1425;
+ --text:#17263b;--text-muted:#68788d;--border:#e1e7ef;--accent:#087e9b;
+ --accent-hover:#06677e;--accent-light:#e5f4f7;--radius:13px;
+ --shadow:0 2px 10px rgba(17,35,58,.045);--shadow-md:0 10px 28px rgba(17,35,58,.12);
+}
+[data-theme="dark"]{--bg:#0b1422;--bg-card:#111f31;--bg-header:#081321;--bg-header-dark:#050d18;--text:#e8eff7;--text-muted:#9aabc0;--border:#25364b;--accent:#38b7ce;--accent-hover:#59c9dc;--accent-light:#123345;--shadow:0 2px 12px rgba(0,0,0,.18);--shadow-md:0 12px 30px rgba(0,0,0,.28)}
+body{font-size:15px;letter-spacing:.005em}
+.site-header{box-shadow:0 5px 24px rgba(5,18,35,.16)}
+.header-top{padding:.48rem clamp(1rem,3vw,2.5rem);background:#0a1627;color:#9db1c8;font-size:.72rem;letter-spacing:.045em}
+.header-main{padding:1rem clamp(1rem,3vw,2.5rem)}
+.brand-logo{border-radius:12px;background:linear-gradient(145deg,#1ca7bd,#08728e);color:#fff;width:46px;height:46px;font-size:1rem;box-shadow:0 5px 16px #087e9b44}
+.brand-text h1{font-size:1.35rem;letter-spacing:-.025em}
+.brand-text p{color:#a9bbce;font-size:.76rem}
+.main-nav{padding:0 clamp(.5rem,2vw,1.5rem);gap:.2rem;background:#101d32;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+.main-nav a{font-size:.82rem;padding:.78rem .9rem;border:0;border-radius:8px 8px 0 0;color:#c0ccda}
+.main-nav a:hover,.main-nav a.active{background:#1b3048;color:#fff;border:0;box-shadow:inset 0 -2px #38b7ce}
+.page-wrap{max-width:1480px;padding:clamp(1rem,2.5vw,2.25rem) clamp(.85rem,2.5vw,2rem) 3rem}
+.page-header{margin-bottom:1.65rem}
+.page-header h2{font-size:clamp(1.55rem,2.4vw,2.15rem);letter-spacing:-.04em;font-weight:760}
+.page-header .lead{font-size:.96rem;max-width:850px;line-height:1.7}
+.breadcrumb{text-transform:uppercase;font-size:.7rem;letter-spacing:.1em;font-weight:750}
+.card,.layer-panel{border:1px solid var(--border);border-radius:15px;padding:clamp(1rem,2vw,1.55rem);box-shadow:var(--shadow);transition:box-shadow .2s,border-color .2s}
+.card:hover{box-shadow:var(--shadow-md);border-color:color-mix(in srgb,var(--accent) 25%,var(--border))}
+.card h3{font-size:1.02rem;font-weight:740;letter-spacing:-.015em;margin-bottom:.85rem}
+.card p,.card li{font-size:.9rem;line-height:1.65}
+.stat-card{text-align:left;position:relative;overflow:hidden;min-height:112px}
+.stat-card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+.stat-card .value{font-size:clamp(1.45rem,2.4vw,2rem);letter-spacing:-.04em;color:var(--text);font-weight:780}
+.stat-card .label{font-size:.76rem;text-transform:uppercase;letter-spacing:.065em;font-weight:650}
+.btn{border-radius:8px;padding:.62rem 1rem;font-weight:680;box-shadow:0 3px 8px rgba(8,126,155,.12)}
+.btn-outline{box-shadow:none}
+.form-control,select.form-control,.live-controls select{border-radius:8px;min-height:42px}
+.scenario-chip{border:1px solid var(--border);border-radius:9px;padding:.58rem .95rem}
+.scenario-chip.active{box-shadow:0 4px 12px rgba(8,126,155,.2)}
+.map-container{border:1px solid var(--border);border-radius:14px;box-shadow:inset 0 1px 4px rgba(10,30,50,.08)}
+.layer-panel{background:var(--bg-card)}
+.layer-panel label{border-radius:8px;padding:.65rem .5rem}
+.layer-panel label:hover{background:var(--accent-light)}
+table{font-size:.84rem}
+th{font-size:.7rem;letter-spacing:.07em;padding:.8rem}
+td{padding:.72rem .8rem}
+.site-footer{background:#0a1425;color:#aebed0}
+.demo-ribbon{display:none!important}
+@media(max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}.page-wrap{padding-left:1rem;padding-right:1rem}}
+@media(max-width:620px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}.header-main{flex-direction:row;align-items:center}.brand-text p{max-width:210px}.header-top>span:last-child{display:none}.main-nav a{font-size:.76rem;padding:.72rem .7rem}.map-container{height:430px}}
