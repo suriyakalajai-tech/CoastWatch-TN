@@ -7,7 +7,7 @@ window.CWData=(()=>{
  const districts=raw.map((r,i)=>({id:r[0].toLowerCase().replace(/[^a-z]/g,""),name:r[0],coastal:!!r[1],baseArea:r[2],basePop:r[3],vulnerability:r[4],elevation:r[5],facilities:Math.max(1,Math.round(r[2]/8)),risk:r[4]>=82?"Very High":r[4]>=72?"High":r[4]>=58?"Moderate":"Low"}));
  const coastal=districts.filter(d=>d.coastal),W=180,H=108,cellKm2=.0125,seed=(x,y)=>{let n=(x*374761393+y*668265263+1442695041)>>>0;n=(n^(n>>>13))*1274126177>>>0;return((n^(n>>>16))>>>0)/4294967295;};
  // Local terrain grid: low coastal plain, shallow drainage corridors, and inland rises.
- const terrain=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>{
+ let terrain=Array.from({length:H},(_,y)=>Array.from({length:W},(_,x)=>{
    const coastX=132+Math.round(3*Math.sin(y/12)+2*Math.sin(y/5));
    if(x>=coastX)return -0.35;
    const inland=coastX-x,noise=(seed(x,y)-.5)*.55;
@@ -36,5 +36,13 @@ window.CWData=(()=>{
  function rows(level){const out=simulate(level).rows;out.level=Number(level)||1;return out;}
  function conditions(id){const i=Math.max(0,locations.findIndex(x=>x.id===id)),seedN=i+1,loc=locations[i]||locations[1],temp=28.4+(seedN%5)*.7,wind=11+(seedN*3)%13,wave=+(0.6+(seedN%7)*.17).toFixed(2),hours=Array.from({length:24},(_,h)=>({hour:String(h).padStart(2,"0")+":00",wave:+Math.max(.2,wave+Math.sin(h/3)*.22).toFixed(2),wind:+Math.max(4,wind+Math.cos(h/4)*3).toFixed(1)}));return{loc,temp,wind,wave,humidity:66+(seedN*7)%22,rain:+(seedN%4*.4).toFixed(1),hours,pressure:1007+(seedN%7),gust:wind+7,period:6+(seedN%5)*.7,direction:90+(seedN*17)%100,sst:27.5+(seedN%4)*.6,seaLevel:+(-.04+(seedN%6)*.04).toFixed(2),current:+(.3+(seedN%8)*.11).toFixed(1),currentDirection:70+(seedN*13)%110,elevation:+(1.4+(seedN*1.31)%6.5).toFixed(1)};}
  function facilityRows(id,category){const loc=locations.find(x=>x.id===id)||locations[1],i=locations.indexOf(loc);return facilities.filter(f=>f.zone===i&&(!category||category==="all"||f.type===category));}
- return{districts,coastal,locations,facilities,terrain,W,H,cellKm2,simulate,rows,conditions,facilityRows};
+ const ready=fetch("/api/geospatial/bootstrap",{headers:{"Accept":"application/json"}}).then(r=>{if(!r.ok)throw new Error("Local geospatial database unavailable");return r.json();}).then(data=>{
+   const fromDb=data.districts.map(d=>({id:d.district_id,name:d.name,coastal:!!d.coastal,baseArea:d.base_area_km2,basePop:d.base_population,vulnerability:d.vulnerability_score,elevation:d.reference_elevation_m,facilities:Math.max(1,Math.round(d.base_area_km2/8)),risk:d.vulnerability_score>=82?"Very High":d.vulnerability_score>=72?"High":d.vulnerability_score>=58?"Moderate":"Low"}));
+   districts.splice(0,districts.length,...fromDb);coastal.splice(0,coastal.length,...fromDb.filter(d=>d.coastal));
+   locations.splice(0,locations.length,...data.locations.map(l=>({id:l.location_id,name:l.name,district:fromDb.find(d=>d.id===l.district_id)?.name||l.district_id,lat:l.latitude,lon:l.longitude})));
+   facilities.splice(0,facilities.length,...data.facilities.map((f,i)=>({id:f.asset_id,name:f.name,type:f.asset_type,lat:f.latitude,lon:f.longitude,zone:locations.findIndex(l=>l.id===f.district_id)})));
+   const grid=Array.from({length:H},()=>Array(W).fill(0));data.terrain.cells.forEach(c=>{grid[c.cell_y][c.cell_x]=c.elevation_m;});terrain=grid;cache.clear();baseCounts=null;
+   return{database:data.database,districtCount:districts.length,terrainCells:data.terrain.cells.length,facilityCount:facilities.length};
+ }).catch(err=>{console.error(err);return{database:"bundled fallback",error:String(err)};});
+ return{districts,coastal,locations,facilities,get terrain(){return terrain;},W,H,cellKm2,simulate,rows,conditions,facilityRows,ready};
 })();
