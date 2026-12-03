@@ -46,7 +46,7 @@
     </div>
 
     <div class="alert alert-info">
-      All 14 coastal districts are included. No validated statewide exposure-indicator dataset is packaged, so the matrix starts blank. Enter sourced values for every district and criterion before running TOPSIS. The tool will not generate rankings from invented defaults. Higher score = higher relative priority under your supplied inputs.
+      The decision matrix is prefilled from the same bundled local terrain simulation used by the scenario and map modules. Values are illustrative model outputs, not verified field measurements. You can edit every value and criterion weight before ranking. Higher score = higher relative priority.
     </div>
 
     <div class="card">
@@ -118,11 +118,13 @@
     <div>CoastWatch TN · Coastal Inundation Decision Support</div>
   </footer>
 
-  <script src="/js/theme.js"></script>
+  <script src="/js/simulation-data.js"></script><script src="/js/theme.js"></script>
   <script src="/js/topsis.js"></script>
   <script>
-    let alts = [...TOPSIS.DEFAULT_ALTERNATIVES];
-    let matrix = TOPSIS.DEFAULT_MATRIX.map(r => [...r]);
+    const initialRows = CWData.rows(1).filter(d => d.coastal);
+    let alts = initialRows.map(d => d.name);
+    let matrix = initialRows.map(d => [d.affected_km2, d.exposed_population / 1000, d.facilities_at_risk, d.mean_elevation_m]);
+    const initialMatrix = matrix.map(r => [...r]);
     let weights = [...TOPSIS.DEFAULT_WEIGHTS];
     let benefit = [...TOPSIS.DEFAULT_BENEFIT];
     const criteria = TOPSIS.DEFAULT_CRITERIA;
@@ -192,8 +194,8 @@
 
     document.getElementById("btnRun").addEventListener("click", run);
     document.getElementById("btnResetT").addEventListener("click", () => {
-      alts = [...TOPSIS.DEFAULT_ALTERNATIVES];
-      matrix = TOPSIS.DEFAULT_MATRIX.map(r => [...r]);
+      alts = initialRows.map(d => d.name);
+      matrix = initialMatrix.map(r => [...r]);
       weights = [...TOPSIS.DEFAULT_WEIGHTS];
       benefit = [...TOPSIS.DEFAULT_BENEFIT];
       buildUI();
@@ -215,15 +217,7 @@
       else alert("Saved successfully");
     });
 
-    document.addEventListener("DOMContentLoaded", async () => {
-      try {
-        const payload=await(await fetch("/api/impact?scenario=1.0m")).json();
-        const coastal=(payload.data||[]).filter(d=>d.coastal);
-        alts=coastal.map(d=>d.name);
-        matrix=coastal.map(d=>[d.affected_km2,d.exposed_population,d.facilities_at_risk,d.mean_elevation_m]);
-      } catch(e) { /* retain the last available decision matrix if the API is unavailable */ }
-      buildUI();
-    });
+    document.addEventListener("DOMContentLoaded", () => { buildUI(); });
   </script>
 </body>
 </html>
