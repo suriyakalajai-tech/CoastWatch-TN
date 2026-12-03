@@ -1,5 +1,6 @@
 const CWMap=(()=>{
- let level=1,selected=null,instances=new Map(),layers={inundation:true,depth:true,elevation:false,infrastructure:true,coastline:true},zoom=1,panX=0,panY=0;\n const applyTransform=svg=>{if(svg)svg.style.transform="translate("+panX+"px,"+panY+"px) scale("+zoom+")";};
+ let level=1,selected=null,instances=new Map(),layers={inundation:true,depth:true,elevation:false,infrastructure:true,coastline:true},zoom=1,panX=0,panY=0;
+ const applyTransform=svg=>{if(svg)svg.style.transform="translate("+panX+"px,"+panY+"px) scale("+zoom+")";};
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const px=(x,y)=>35+y*8.55,py=(x,y)=>24+x*3.25+y*.42;
  const palette=d=>d>.8?"#123f9b":d>.48?"#1769cf":d>.22?"#18a8cf":"#55d6d4";
@@ -22,6 +23,24 @@ const CWMap=(()=>{
     }
    }
   }
+  let elevationContours="";
+  if(layers.elevation){
+   for(const threshold of [1,2,3,4,6]){
+    const pts=[];
+    for(let y=0;y<H;y++){
+     let crossing=null;
+     for(let x=1;x<W;x++){
+      const a=terrain[y][x-1],b=terrain[y][x];
+      if((a<=threshold&&b>=threshold)||(a>=threshold&&b<=threshold)){
+       const t=(threshold-a)/(b-a||1),cx=x-1+t;
+       crossing=[px(cx,y),py(cx,y)];break;
+      }
+     }
+     if(crossing)pts.push(crossing[0]+","+crossing[1]);
+    }
+    if(pts.length>2)elevationContours+='<path d="M'+pts.join(" L")+'" fill="none" stroke="#6f785c" stroke-width="'+(threshold===1?2.1:1.15)+'" stroke-dasharray="'+(threshold===1?"none":"4 5")+'" opacity="'+(threshold===1?.65:.42)+'"/>';
+   }
+  }
   let roads="";
   for(let k=0;k<8;k++){const yy=75+k*53;roads+='<path d="M45 '+yy+' Q400 '+(yy-35)+' 960 '+(yy+22)+'" fill="none" stroke="#b5a98c" stroke-width="5" opacity=".7"/><path d="M45 '+yy+' Q400 '+(yy-35)+' 960 '+(yy+22)+'" fill="none" stroke="#f4e9ce" stroke-width="2" opacity=".95"/>';}
   for(let k=0;k<8;k++){const xx=100+k*112;roads+='<path d="M'+xx+' 35 Q'+(xx+35)+' 245 '+(xx+65)+' 445" fill="none" stroke="#c5b99d" stroke-width="3" opacity=".8"/>';}
@@ -32,7 +51,7 @@ const CWMap=(()=>{
   const landPath="M0 0H1000V"+py(0,108)+" L"+coastPts.slice().reverse().join(" L")+" L"+px(0,0)+" "+py(0,0)+"Z";
   const wetOverlay=layers.inundation?'<g filter="url(#soft)">'+cells+'</g><g opacity=".52" filter="url(#edge-soft)">'+cells+'</g>':"";
   const selectedName=selected?((CWData.locations.find(l=>l.id===selected)||{}).district||"Selected coast"):"Select a coastal zone";const pinLoc=CWData.locations.find(l=>l.id===selected)||CWData.locations[1],pinIndex=Math.max(0,CWData.locations.indexOf(pinLoc)),pinY=Math.round((pinIndex+.5)/CWData.locations.length*H),pinX=132+Math.round(3*Math.sin(pinY/12)+2*Math.sin(pinY/5)),pinPx=px(pinX,pinY),pinPy=py(pinX,pinY)-18;
-  return '<svg class="cw-map-svg" viewBox="0 0 1000 690" role="img" aria-label="Offline coastal inundation simulation map"><defs><linearGradient id="cw-water" x2="0" y2="1"><stop stop-color="#9ac9d2"/><stop offset="1" stop-color="#507f91"/></linearGradient><linearGradient id="cw-land" x2="0" y2="1"><stop stop-color="#9ca88c"/><stop offset=".7" stop-color="#c1b99b"/><stop offset="1" stop-color="#b7a98b"/></linearGradient><filter id="soft"><feGaussianBlur stdDeviation="3.8"/></filter><filter id="edge-soft"><feGaussianBlur stdDeviation="1.4"/></filter><filter id="terrain-noise"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="11"/><feColorMatrix type="saturate" values="0.25"/></filter><pattern id="terrain-lines" width="45" height="38" patternUnits="userSpaceOnUse"><path d="M0 12Q18 2 45 14M-5 32Q20 20 50 34" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1"/></pattern></defs><rect width="1000" height="690" fill="url(#cw-water)"/><path d="'+landPath+'" fill="url(#cw-land)"/><path d="'+landPath+'" fill="url(#terrain-lines)"/><path d="'+landPath+'" fill="#7f8f70" filter="url(#terrain-noise)" opacity=".24"/>'+(layers.infrastructure?'<g opacity=".35">'+blocks+'</g><g>'+roads+'</g>':'')+(layers.coastline?'<path d="'+coastPath+'" fill="none" stroke="#e8d5a6" stroke-width="15" opacity=".9"/><path d="'+coastPath+'" fill="none" stroke="#f8f0d9" stroke-width="5" opacity=".95"/>':'')+wetOverlay+(layers.coastline?'<path d="'+coastPath+'" fill="none" stroke="#fff" stroke-width="1.2" opacity=".9"/>':'')+'<text x="840" y="620" fill="#e9f5f6" font-size="18" font-weight="700" text-anchor="middle">BAY OF BENGAL</text><text x="48" y="34" fill="#334c3c" font-size="13" font-weight="700">COASTAL PLAIN · LOCAL TERRAIN GRID</text><g class="cw-map-pin" data-zone="'+pinLoc.id+'"><circle cx="'+pinPx+'" cy="'+pinPy+'" r="8" fill="#f9a23b" stroke="#fff" stroke-width="3"/><text x="'+(pinPx+15)+'" y="'+(pinPy-5)+'" fill="#173047" font-size="13" font-weight="700">'+esc(pinLoc.district)+'</text></g><text x="40" y="660" fill="#f2f8f9" font-size="12">SIMULATED INUNDATION · '+L.toFixed(1)+' m WATER LEVEL</text></svg>';
+  return '<svg class="cw-map-svg" viewBox="0 0 1000 690" role="img" aria-label="Offline coastal inundation simulation map"><defs><linearGradient id="cw-water" x2="0" y2="1"><stop stop-color="#9ac9d2"/><stop offset="1" stop-color="#507f91"/></linearGradient><linearGradient id="cw-land" x2="0" y2="1"><stop stop-color="#9ca88c"/><stop offset=".7" stop-color="#c1b99b"/><stop offset="1" stop-color="#b7a98b"/></linearGradient><filter id="soft"><feGaussianBlur stdDeviation="3.8"/></filter><filter id="edge-soft"><feGaussianBlur stdDeviation="1.4"/></filter><filter id="terrain-noise"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="11"/><feColorMatrix type="saturate" values="0.25"/></filter><pattern id="terrain-lines" width="45" height="38" patternUnits="userSpaceOnUse"><path d="M0 12Q18 2 45 14M-5 32Q20 20 50 34" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="1"/></pattern></defs><rect width="1000" height="690" fill="url(#cw-water)"/><path d="'+landPath+'" fill="url(#cw-land)"/><path d="'+landPath+'" fill="url(#terrain-lines)"/><path d="'+landPath+'" fill="#7f8f70" filter="url(#terrain-noise)" opacity=".24"/>'+(layers.elevation?'<g>'+elevationContours+'</g>':'')+(layers.infrastructure?'<g opacity=".35">'+blocks+'</g><g>'+roads+'</g>':'')+(layers.coastline?'<path d="'+coastPath+'" fill="none" stroke="#e8d5a6" stroke-width="15" opacity=".9"/><path d="'+coastPath+'" fill="none" stroke="#f8f0d9" stroke-width="5" opacity=".95"/>':'')+wetOverlay+(layers.coastline?'<path d="'+coastPath+'" fill="none" stroke="#fff" stroke-width="1.2" opacity=".9"/>':'')+'<text x="840" y="620" fill="#e9f5f6" font-size="18" font-weight="700" text-anchor="middle">BAY OF BENGAL</text><text x="48" y="34" fill="#334c3c" font-size="13" font-weight="700">COASTAL PLAIN · LOCAL TERRAIN GRID</text><g class="cw-map-pin" data-zone="'+pinLoc.id+'"><circle cx="'+pinPx+'" cy="'+pinPy+'" r="8" fill="#f9a23b" stroke="#fff" stroke-width="3"/><text x="'+(pinPx+15)+'" y="'+(pinPy-5)+'" fill="#173047" font-size="13" font-weight="700">'+esc(pinLoc.district)+'</text></g><text x="40" y="660" fill="#f2f8f9" font-size="12">SIMULATED INUNDATION · '+L.toFixed(1)+' m WATER LEVEL</text></svg>';
  }
  function render(id){const el=document.getElementById(id);if(!el)return;const sim=CWData.simulate(level),rows=sim.rows;el.innerHTML='<div class="cw-map-frame"><div class="cw-map-zoom" id="'+id+'-zoom"><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="reset" aria-label="Reset zoom">⌂</button></div>'+svgMarkup(rows)+'<div class="cw-map-tooltip"><b>'+esc(selected?((CWData.locations.find(l=>l.id===selected)||{}).district||"Selected coast"):"Tamil Nadu coastal plain")+'</b><br>'+level.toFixed(1)+' m scenario · '+sim.totalArea.toFixed(1)+' km² modelled area</div></div>';
   const svg=el.querySelector("svg");applyTransform(svg);
