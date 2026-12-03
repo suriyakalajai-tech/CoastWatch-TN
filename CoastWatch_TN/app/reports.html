@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reports | CoastWatch TN</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <header class="site-header">
+    <div class="header-top">
+      <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
+      <span>Coastal Inundation Decision Support</span>
+    </div>
+    <div class="header-main">
+      <div class="brand">
+        <div class="brand-logo">CW</div>
+        <div class="brand-text">
+          <h1>CoastWatch TN</h1>
+          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
+        <div id="authArea"></div>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="/index.html">Home</a>
+      
+      
+      <a href="/scenario.html">Scenario Modelling</a>
+      <a href="/map.html">Interactive Map</a><a href="/live.html">Live Coastal Data</a>
+      <a href="/ahp.html">Vulnerability (AHP)</a>
+      <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
+      <a href="/comparison.html">Comparison</a>
+      <a href="/reports.html" class="active">Reports</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div class="breadcrumb"><a href="/index.html">Home</a> / Reports</div>
+      <h2>Reports & Export</h2>
+      <p class="lead">Generate a concise academic-style summary report of the current demonstration analysis. Login required to save reports to your account.</p>
+    </div>
+
+    <div class="card">
+      <h3>Generate Summary Report</h3>
+      <div class="form-group">
+        <label>Report Title</label>
+        <input type="text" id="repTitle" class="form-control" value="CoastWatch TN – Coastal Inundation Summary Report">
+      </div>
+      <div class="form-group">
+        <label>Include Sections</label>
+        <label style="font-weight:400;"><input type="checkbox" id="secIntro" checked> Introduction & Objectives</label><br>
+        <label style="font-weight:400;"><input type="checkbox" id="secScen" checked> Scenario Impact Summary</label><br>
+        <label style="font-weight:400;"><input type="checkbox" id="secMethod" checked> Methodology Notes</label><br>
+        <label style="font-weight:400;"><input type="checkbox" id="secLimit" checked> Limitations & Disclaimer</label>
+      </div>
+      <a class="btn btn-outline" href="/api/report.pdf?scenario=1.0m">Download district status PDF</a><a class="btn btn-outline" href="/api/export/districts.csv">Download district CSV</a><button class="btn" id="btnGen">Generate Report</button>
+      <button class="btn btn-outline" id="btnPrint">Print / Save as PDF</button>
+    </div>
+
+    <div class="card" id="reportPreview" style="display:none;">
+      <h3>Report Preview</h3>
+      <div id="reportContent" style="white-space:pre-wrap; font-size:0.92rem; line-height:1.6; color:var(--text);"></div>
+      <div class="mt-2">
+        <button class="btn btn-success" id="btnSaveRep">Save to My Account</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>My Saved Reports</h3>
+      <div id="savedList" class="text-muted">Login to view saved reports.</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
+  </footer>
+
+  <script src="/js/theme.js"></script>
+  <script>
+    function buildReport() {
+      let t = "";
+      t += document.getElementById("repTitle").value + "\n";
+      t += "=".repeat(60) + "\n\n";
+      t += "Institution: Saveetha School of Engineering, SIMATS, Chennai\n";
+      t += "Course: BTA0117 – Biology and Environmental Science for Engineers\n";
+      t += "Student: J Raksakanth (1911260099)\n";
+      t += "Guide: Dr. Kalanidhi K\n";
+      t += "Generated: " + new Date().toLocaleString() + "\n\n";
+
+      if (document.getElementById("secIntro").checked) {
+        t += "1. INTRODUCTION & OBJECTIVES\n";
+        t += "-".repeat(40) + "\n";
+        t += "Sea-level rise threatens Tamil Nadu’s coastal regions through flooding and land inundation.\n";
+        t += "This system integrates geospatial concepts with multi-criteria analysis (AHP, TOPSIS) to\n";
+        t += "support educational exploration of coastal vulnerability and prioritisation.\n";
+        t += "Objectives include scenario modelling, vulnerability weighting, risk ranking and interactive visualisation.\n\n";
+      }
+      if (document.getElementById("secScen").checked) {
+        t += "2. SCENARIO IMPACT SUMMARY (ILLUSTRATIVE)\n";
+        t += "-".repeat(40) + "\n";
+        t += "Four sea-level-rise increments were considered: 0.5 m, 1.0 m, 1.5 m and 2.0 m.\n";
+        t += "Sample affected-area estimates (km²) for selected districts under 1.0 m scenario:\n";
+        t += "  Chennai: 28 | Cuddalore: 81 | Nagapattinam: 145 | Ramanathapuram: 190\n";
+        t += "  Thoothukudi: 62 | Kanniyakumari: 48\n";
+        t += "These figures are illustrative and for demonstration only.\n\n";
+      }
+      if (document.getElementById("secMethod").checked) {
+        t += "3. METHODOLOGY NOTES\n";
+        t += "-".repeat(40) + "\n";
+        t += "Module 1 – Scenario Modelling: elevation-threshold concept + spatial connectivity idea.\n";
+        t += "Module 2 – AHP: pairwise comparison → geometric-mean weights → Consistency Ratio.\n";
+        t += "Module 3 – TOPSIS: normalised weighted decision matrix → ideal solutions → closeness ranking.\n\n";
+      }
+      if (document.getElementById("secLimit").checked) {
+        t += "4. LIMITATIONS & DISCLAIMER\n";
+        t += "-".repeat(40) + "\n";
+        t += "No high-resolution DEM, hydrodynamic model or validated exposure dataset is used in this\n";
+        t += "demonstration. All inundation polygons and numeric impacts are sample data.\n";
+        t += "Results must not be used for real-world planning, insurance or emergency decisions.\n";
+        t += "AHP and TOPSIS tools are computationally correct but depend on user-supplied judgments.\n\n";
+      }
+      t += "— End of Report —\n";
+      return t;
+    }
+
+    document.getElementById("btnGen").addEventListener("click", () => {
+      const content = buildReport();
+      document.getElementById("reportContent").textContent = content;
+      document.getElementById("reportPreview").style.display = "block";
+      window._lastReport = content;
+    });
+
+    document.getElementById("btnPrint").addEventListener("click", () => {
+      if (!window._lastReport) {
+        document.getElementById("btnGen").click();
+      }
+      setTimeout(() => window.print(), 200);
+    });
+
+    document.getElementById("btnSaveRep").addEventListener("click", async () => {
+      if (!window._lastReport) return;
+      const res = await fetch("/api/report", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          title: document.getElementById("repTitle").value,
+          content: window._lastReport
+        })
+      });
+      const data = await res.json();
+      if (data.error) alert(data.error);
+      else { alert("Report saved"); loadSaved(); }
+    });
+
+    async function loadSaved() {
+      const res = await fetch("/api/reports");
+      const data = await res.json();
+      const el = document.getElementById("savedList");
+      if (data.error) {
+        el.textContent = "Login to view saved reports.";
+        return;
+      }
+      if (!data.reports.length) {
+        el.textContent = "No saved reports yet.";
+        return;
+      }
+      el.innerHTML = "<ul>" + data.reports.map(r =>
+        `<li><strong>${r.title}</strong> — ${r.created_at}</li>`
+      ).join("") + "</ul>";
+    }
+
+    document.addEventListener("DOMContentLoaded", loadSaved);
+  </script>
+</body>
+</html>

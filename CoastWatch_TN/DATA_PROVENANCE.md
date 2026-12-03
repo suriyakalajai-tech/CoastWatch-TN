@@ -1,0 +1,16 @@
+# Data Provenance and Demonstration Disclosure
+
+This package is an academic simulation. The 38-district registry and approximate locator coordinates are retained as the geographical directory, while the environmental, exposure, facility and risk indicators are generated demonstration values.
+
+| Data group | Source in this package | Data type | Use |
+|---|---|---|---|
+| District names and coastal classification | Central `DISTRICT_REGISTRY` in `server.py` | Reference directory | All modules |
+| District locator coordinates | Central `DISTRICT_REGISTRY` in `server.py` | Approximate representative points | Map and coastal reference selector |
+| Sea-level scenario metrics | `demo_district_result()` and `SCENARIO_FACTORS` | Synthetic | Scenario, comparison, PDF/CSV |
+| Weather and marine conditions | `/api/live/conditions` simulation generator | Synthetic | Live Coastal Data UI demonstration |
+| Point elevation | `/api/live/elevation` simulation generator | Synthetic | Elevation card demonstration |
+| Public facilities | `demo_facilities()` | Synthetic placeholders | Facility filters/list/map markers |
+| AHP results | Editable pairwise judgments and `compute_ahp()` | Calculated from user-entered demo judgments | Vulnerability module |
+| TOPSIS indicators | Shared simulated coastal district indicators | Synthetic inputs, actual TOPSIS calculation | Ranking module |
+
+The package does not contain official district boundary polygons, a DEM raster, verified facility data, observed weather/marine measurements, population exposure datasets or validated flood extents. All simulated indicators are visibly disclosed in the UI and in generated reports. They are for demonstrating application workflows only and must not be used as real-world evidence.

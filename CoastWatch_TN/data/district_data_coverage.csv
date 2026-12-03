@@ -1,0 +1,39 @@
+﻿district,coastal_scope,district_directory,locator_coordinate,official_boundary_geometry,DEM_raster,weather_live_at_reference_point,marine_live_at_coastal_reference,OSM_facility_search,inundation_area_result
+Ariyalur,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Chengalpattu,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Chennai,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Coimbatore,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Cuddalore,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Dharmapuri,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Dindigul,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Erode,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Kallakurichi,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Kancheepuram,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Kanniyakumari,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Karur,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Krishnagiri,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Madurai,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Mayiladuthurai,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Nagapattinam,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Namakkal,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Perambalur,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Pudukkottai,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Ramanathapuram,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Ranipet,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Salem,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Sivaganga,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Tenkasi,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Thanjavur,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Theni,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Thoothukudi,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Tiruchirappalli,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Tirunelveli,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Tirupathur,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Tiruppur,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Tiruvallur,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Tiruvannamalai,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Tiruvarur,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Vellore,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+Viluppuram,coastal,available,approximate,not packaged,not packaged,available for coastal reference points,available for coastal reference points,live query available for coastal reference points,not calculated
+Virudhunagar,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated
+The Nilgiris,inland,available,approximate,not packaged,not packaged,not enabled,not applicable,not enabled,not calculated

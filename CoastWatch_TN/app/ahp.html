@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vulnerability Assessment (AHP) | CoastWatch TN</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <header class="site-header">
+    <div class="header-top">
+      <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
+      <span>Coastal Inundation Decision Support</span>
+    </div>
+    <div class="header-main">
+      <div class="brand">
+        <div class="brand-logo">CW</div>
+        <div class="brand-text">
+          <h1>CoastWatch TN</h1>
+          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
+        <div id="authArea"></div>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="/index.html">Home</a>
+      
+      
+      <a href="/scenario.html">Scenario Modelling</a>
+      <a href="/map.html">Interactive Map</a><a href="/live.html">Live Coastal Data</a>
+      <a href="/ahp.html" class="active">Vulnerability (AHP)</a>
+      <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
+      <a href="/comparison.html">Comparison</a>
+      <a href="/reports.html">Reports</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div class="breadcrumb"><a href="/index.html">Home</a> / Vulnerability Assessment (AHP)</div>
+      <h2>Coastal Vulnerability Assessment — AHP</h2>
+      <p class="lead">Module 2 — Analytic Hierarchy Process to derive criteria weights for coastal vulnerability. Pairwise comparison matrix → geometric-mean weights → Consistency Ratio check.</p>
+    </div>
+
+    <div class="card">
+      <h3>Criteria</h3>
+      <p class="alert alert-info">AHP derives weights from your pairwise judgments; the starting matrix is an illustrative teaching example, not an empirical assessment of Tamil Nadu districts. Replace it with documented expert judgments before reporting results.</p>
+      <p class="text-muted mb-1">Default coastal vulnerability criteria (editable labels below). Enter pairwise judgments using Saaty’s 1–9 scale (1 = equal, 9 = extreme importance). Reciprocals are filled automatically when you change a cell above the diagonal.</p>
+      <div class="table-wrap">
+        <table class="matrix-table" id="ahpMatrix">
+          <thead><tr id="ahpHead"></tr></thead>
+          <tbody id="ahpBody"></tbody>
+        </table>
+      </div>
+      <div class="flex gap-1 mt-2">
+        <button class="btn" id="btnCompute">Compute Weights</button>
+        <button class="btn btn-outline" id="btnReset">Reset to Defaults</button>
+        <button class="btn btn-outline" id="btnSave" title="Requires login">Save Result</button>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard" style="display:none;">
+      <h3>AHP Results</h3>
+      <div class="grid-2">
+        <div>
+          <h4 class="mb-1">Criteria Weights</h4>
+          <div id="weightsOut"></div>
+        </div>
+        <div>
+          <div class="result-box">
+            <h4>Consistency Check</h4>
+            <p>λ<sub>max</sub> = <strong id="lmax">–</strong></p>
+            <p>Consistency Index (CI) = <strong id="ci">–</strong></p>
+            <p>Consistency Ratio (CR) = <strong id="cr">–</strong></p>
+            <p id="consistMsg" class="mt-1"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>How AHP Works Here</h3>
+      <ol style="padding-left:1.3rem; color:var(--text-muted);">
+        <li>Decision-maker fills a pairwise comparison matrix for the selected criteria.</li>
+        <li>Geometric mean of each row is computed and normalised to obtain priority weights.</li>
+        <li>Principal eigenvalue (λ<sub>max</sub>) is estimated; Consistency Index and Consistency Ratio are calculated.</li>
+        <li>CR &lt; 0.10 is generally accepted as consistent. If CR is higher, revise judgments.</li>
+        <li>Resulting weights can be used in Weighted Overlay or as input to the TOPSIS module.</li>
+      </ol>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
+  </footer>
+
+  <script src="/js/theme.js"></script>
+  <script src="/js/ahp.js"></script>
+  <script>
+    let criteria = [...AHP.DEFAULT_CRITERIA];
+    let matrix = AHP.DEFAULT_MATRIX.map(r => [...r]);
+
+    function buildMatrixUI() {
+      const n = criteria.length;
+      const head = document.getElementById("ahpHead");
+      const body = document.getElementById("ahpBody");
+      head.innerHTML = "<th></th>" + criteria.map((c,i) => `<th title="${c}">C${i+1}</th>`).join("");
+      body.innerHTML = "";
+      for (let i = 0; i < n; i++) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<th title="${criteria[i]}">C${i+1}<br><small style="font-weight:400;font-size:0.7rem">${criteria[i].slice(0,18)}</small></th>`;
+        for (let j = 0; j < n; j++) {
+          const td = document.createElement("td");
+          if (i === j) {
+            td.innerHTML = `<input type="number" value="1" disabled style="width:60px;text-align:center;">`;
+          } else if (i < j) {
+            td.innerHTML = `<input type="number" step="any" min="0.11" max="9" value="${roundVal(matrix[i][j])}" data-i="${i}" data-j="${j}" class="pair">`;
+          } else {
+            td.innerHTML = `<input type="number" value="${roundVal(matrix[i][j])}" disabled style="width:60px;text-align:center;opacity:0.7;">`;
+          }
+          tr.appendChild(td);
+        }
+        body.appendChild(tr);
+      }
+      document.querySelectorAll(".pair").forEach(inp => {
+        inp.addEventListener("change", onPairChange);
+      });
+    }
+
+    function roundVal(v) {
+      return Math.round(v * 1000) / 1000;
+    }
+
+    function onPairChange(e) {
+      const i = +e.target.dataset.i;
+      const j = +e.target.dataset.j;
+      let v = parseFloat(e.target.value);
+      if (isNaN(v) || v <= 0) v = 1;
+      if (v > 9) v = 9;
+      if (v < 1/9) v = 1/9;
+      matrix[i][j] = v;
+      matrix[j][i] = 1 / v;
+      // Update reciprocal cell
+      const inputs = document.querySelectorAll("#ahpBody tr");
+      const recipInput = inputs[j].querySelectorAll("input")[i];
+      if (recipInput) recipInput.value = roundVal(1 / v);
+      e.target.value = roundVal(v);
+    }
+
+    function compute() {
+      try {
+        const result = AHP.compute(matrix);
+        document.getElementById("resultCard").style.display = "block";
+        let html = "";
+        result.weights.forEach((w, i) => {
+          html += `<div style="margin-bottom:0.65rem;">
+            <div class="flex-between"><span>${criteria[i]}</span><strong>${(w*100).toFixed(1)}%</strong></div>
+            <div class="weight-bar"><span style="width:${(w*100).toFixed(1)}%"></span></div>
+          </div>`;
+        });
+        document.getElementById("weightsOut").innerHTML = html;
+        document.getElementById("lmax").textContent = result.lambdaMax;
+        document.getElementById("ci").textContent = result.ci;
+        document.getElementById("cr").textContent = result.cr;
+        const msg = document.getElementById("consistMsg");
+        if (result.consistent) {
+          msg.innerHTML = '<span style="color:var(--success);font-weight:600;">✓ Consistent (CR &lt; 0.10)</span>';
+        } else {
+          msg.innerHTML = '<span style="color:var(--danger);font-weight:600;">✗ Inconsistent (CR ≥ 0.10) — revise pairwise judgments</span>';
+        }
+        // Store for possible TOPSIS use
+        window.lastAHPWeights = result.weights;
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+
+    document.getElementById("btnCompute").addEventListener("click", compute);
+    document.getElementById("btnReset").addEventListener("click", () => {
+      criteria = [...AHP.DEFAULT_CRITERIA];
+      matrix = AHP.DEFAULT_MATRIX.map(r => [...r]);
+      buildMatrixUI();
+      document.getElementById("resultCard").style.display = "none";
+    });
+    document.getElementById("btnSave").addEventListener("click", async () => {
+      if (!window.lastAHPWeights) { alert("Compute first"); return; }
+      const res = await fetch("/api/save", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          kind: "ahp",
+          title: "AHP Weights " + new Date().toLocaleString(),
+          payload: { criteria, weights: window.lastAHPWeights, matrix }
+        })
+      });
+      const data = await res.json();
+      if (data.error) alert(data.error);
+      else alert("Saved successfully");
+    });
+
+    document.addEventListener("DOMContentLoaded", buildMatrixUI);
+  </script>
+</body>
+</html>

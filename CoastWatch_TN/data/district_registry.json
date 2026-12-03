@@ -1,0 +1,349 @@
+{
+  "source": "Government of Tamil Nadu district list",
+  "retrieved_on": "2026-12-03",
+  "coordinate_note": "Approximate district-headquarters/representative locator coordinates; not district boundary geometry.",
+  "districts": [
+    {
+      "id": "ariyalur",
+      "name": "Ariyalur",
+      "lat": 11.1401,
+      "lon": 79.0786,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "chengalpattu",
+      "name": "Chengalpattu",
+      "lat": 12.6819,
+      "lon": 79.9888,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "chennai",
+      "name": "Chennai",
+      "lat": 13.0827,
+      "lon": 80.2707,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "coimbatore",
+      "name": "Coimbatore",
+      "lat": 11.0168,
+      "lon": 76.9558,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "cuddalore",
+      "name": "Cuddalore",
+      "lat": 11.748,
+      "lon": 79.7714,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "dharmapuri",
+      "name": "Dharmapuri",
+      "lat": 12.1277,
+      "lon": 78.1579,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "dindigul",
+      "name": "Dindigul",
+      "lat": 10.3673,
+      "lon": 77.9803,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "erode",
+      "name": "Erode",
+      "lat": 11.341,
+      "lon": 77.7172,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "kallakurichi",
+      "name": "Kallakurichi",
+      "lat": 11.738,
+      "lon": 78.9639,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "kancheepuram",
+      "name": "Kancheepuram",
+      "lat": 12.8185,
+      "lon": 79.6947,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "kanniyakumari",
+      "name": "Kanniyakumari",
+      "lat": 8.0883,
+      "lon": 77.5385,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "karur",
+      "name": "Karur",
+      "lat": 10.9601,
+      "lon": 78.0766,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "krishnagiri",
+      "name": "Krishnagiri",
+      "lat": 12.5186,
+      "lon": 78.2137,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "madurai",
+      "name": "Madurai",
+      "lat": 9.9252,
+      "lon": 78.1198,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "mayiladuthurai",
+      "name": "Mayiladuthurai",
+      "lat": 11.1035,
+      "lon": 79.655,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "nagapattinam",
+      "name": "Nagapattinam",
+      "lat": 10.7672,
+      "lon": 79.8449,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "namakkal",
+      "name": "Namakkal",
+      "lat": 11.2189,
+      "lon": 78.1677,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "perambalur",
+      "name": "Perambalur",
+      "lat": 11.2342,
+      "lon": 78.8807,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "pudukkottai",
+      "name": "Pudukkottai",
+      "lat": 10.3833,
+      "lon": 78.8001,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "ramanathapuram",
+      "name": "Ramanathapuram",
+      "lat": 9.3639,
+      "lon": 78.837,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "ranipet",
+      "name": "Ranipet",
+      "lat": 12.9273,
+      "lon": 79.3333,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "salem",
+      "name": "Salem",
+      "lat": 11.6643,
+      "lon": 78.146,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "sivaganga",
+      "name": "Sivaganga",
+      "lat": 9.8433,
+      "lon": 78.4809,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "tenkasi",
+      "name": "Tenkasi",
+      "lat": 8.959,
+      "lon": 77.3152,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "thanjavur",
+      "name": "Thanjavur",
+      "lat": 10.7869,
+      "lon": 79.1378,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "theni",
+      "name": "Theni",
+      "lat": 10.0104,
+      "lon": 77.4777,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "thoothukudi",
+      "name": "Thoothukudi",
+      "lat": 8.7642,
+      "lon": 78.1348,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "tiruchirappalli",
+      "name": "Tiruchirappalli",
+      "lat": 10.7905,
+      "lon": 78.7047,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "tirunelveli",
+      "name": "Tirunelveli",
+      "lat": 8.7139,
+      "lon": 77.7567,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "tirupathur",
+      "name": "Tirupathur",
+      "lat": 12.4967,
+      "lon": 78.573,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "tiruppur",
+      "name": "Tiruppur",
+      "lat": 11.1085,
+      "lon": 77.3411,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "tiruvallur",
+      "name": "Tiruvallur",
+      "lat": 13.1439,
+      "lon": 79.9089,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "tiruvannamalai",
+      "name": "Tiruvannamalai",
+      "lat": 12.2253,
+      "lon": 79.0747,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "tiruvarur",
+      "name": "Tiruvarur",
+      "lat": 10.7727,
+      "lon": 79.6368,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "vellore",
+      "name": "Vellore",
+      "lat": 12.9165,
+      "lon": 79.1325,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "viluppuram",
+      "name": "Viluppuram",
+      "lat": 11.9401,
+      "lon": 79.4861,
+      "coastal": true,
+      "status": "NOT ASSESSED",
+      "status_reason": "Coastal hazard assessment requires district boundary and DEM raster inputs."
+    },
+    {
+      "id": "virudhunagar",
+      "name": "Virudhunagar",
+      "lat": 9.568,
+      "lon": 77.9624,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    },
+    {
+      "id": "the-nilgiris",
+      "name": "The Nilgiris",
+      "lat": 11.4102,
+      "lon": 76.695,
+      "coastal": false,
+      "status": "NOT AFFECTED",
+      "status_reason": "Outside the defined direct coastal inundation study area; inland hazards are not modelled."
+    }
+  ]
+}

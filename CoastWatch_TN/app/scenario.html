@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scenario Modelling | CoastWatch TN</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <header class="site-header">
+    <div class="header-top">
+      <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
+      <span>Coastal Inundation Decision Support</span>
+    </div>
+    <div class="header-main">
+      <div class="brand">
+        <div class="brand-logo">CW</div>
+        <div class="brand-text">
+          <h1>CoastWatch TN</h1>
+          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
+        <div id="authArea"></div>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="/index.html">Home</a>
+      
+      
+      <a href="/scenario.html" class="active">Scenario Modelling</a>
+      <a href="/map.html">Interactive Map</a><a href="/live.html">Live Coastal Data</a>
+      <a href="/ahp.html">Vulnerability (AHP)</a>
+      <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
+      <a href="/comparison.html">Comparison</a>
+      <a href="/reports.html">Reports</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div class="breadcrumb"><a href="/index.html">Home</a> / Scenario Modelling</div>
+      <h2>Sea-Level-Rise Scenario Modelling</h2>
+      <p class="lead">Module 1 — Explore illustrative sea-level-rise scenarios. All figures are simulated for this academic demonstration.</p>
+    </div>
+
+    <div class="card">
+      <h3>Select Scenario</h3>
+      <div class="form-group" style="display:flex;gap:.7rem;align-items:end;flex-wrap:wrap"><label>Custom water level (m)<input id="customLevel" class="form-control" type="number" min="0.1" max="10" step="0.1" value="0.8"></label><button class="btn btn-sm" id="applyCustom">Apply custom scenario</button><a class="btn btn-sm btn-outline" href="/api/report.pdf?scenario=0.5m" id="scenarioPdf">Download PDF report</a><a class="btn btn-sm btn-outline" href="/api/export/districts.csv">Export district CSV</a></div><div class="scenario-chips" id="scenarioChips">
+        <button class="scenario-chip active" data-sc="0.5m">0.5 m</button>
+        <button class="scenario-chip" data-sc="1.0m">1.0 m</button>
+        <button class="scenario-chip" data-sc="1.5m">1.5 m</button>
+        <button class="scenario-chip" data-sc="2.0m">2.0 m</button>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="map-container">
+            <div id="scenarioMap" style="width:100%;height:100%;"></div>
+          </div>
+        </div>
+        <div>
+          <h4 class="mb-1">Affected Area Chart</h4>
+          <div style="position:relative; height:240px; margin-bottom:1rem;">
+            <canvas id="scBar"></canvas>
+          </div>
+          <div class="result-box" id="summaryBox">
+            <h4>Scenario Summary</h4>
+            <p id="summaryText">Select a scenario to view simulated results.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>District Impact Table</h3>
+      <div class="table-wrap">
+        <table id="impactTable">
+          <thead>
+            <tr>
+              <th>District</th>
+              <th>Coastal?</th>
+              <th>Status</th><th>Affected area (km²)</th><th>Population exposed (demo)</th><th>Facilities at risk (demo)</th><th>Vulnerability</th><th>Risk class</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Method Overview</h3>
+      <ol style="padding-left:1.3rem; color:var(--text-muted);">
+        <li>Demonstration mode uses a prepared illustrative district dataset for a classroom simulation.</li>
+        <li>Configure multiple sea-level-rise scenarios with different water-level increments.</li>
+        <li>Scale the illustrative district impact profiles according to the selected water-level scenario.</li>
+        <li>Display simulated impact markers and district-level indicators; no actual DEM connectivity analysis is performed.</li>
+        <li>Compare the four scenarios and export the simulated results for presentation.</li>
+      </ol>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/map.js"></script>
+  <script>
+let currentScenario="0.5m",districtRows=[],scenarioChart=null,scenarioMap=null,impactLayer=null;
+const $=id=>document.getElementById(id);
+async function loadScenario(){
+ const res=await fetch("/api/impact?scenario=0.5m"); const json=await res.json(); districtRows=json.data||[];
+ scenarioMap=L.map("scenarioMap").setView([10.7,79.1],6); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(scenarioMap); impactLayer=L.layerGroup().addTo(scenarioMap);
+ document.querySelectorAll(".scenario-chip").forEach(b=>b.addEventListener("click",()=>setScenario(b.dataset.sc)));
+ setScenario("0.5m");
+}
+async function setScenario(sc){
+ currentScenario=sc; let url;
+ if(sc.includes("custom")){const level=Number(sc.match(/[0-9.]+/)[0]);url=`/api/impact?scenario=custom&level=${level}`;}else url=`/api/impact?scenario=${encodeURIComponent(sc)}`;
+ const res=await fetch(url),json=await res.json();districtRows=json.data||districtRows;
+ const pdf=$("scenarioPdf");if(pdf)pdf.href=sc.includes("custom")?`/api/report.pdf?scenario=custom&level=${encodeURIComponent(sc.match(/[0-9.]+/)[0])}`:`/api/report.pdf?scenario=${encodeURIComponent(sc)}`;
+ document.querySelectorAll(".scenario-chip").forEach(c=>c.classList.toggle("active",c.dataset.sc===sc));
+ const tbody=$("impactTable").querySelector("tbody");tbody.innerHTML="";
+ districtRows.forEach(d=>{const tr=document.createElement("tr");[d.name,d.coastal?"Coastal":"Inland",d.status,d.coastal?d.affected_km2.toFixed(1):"0.0",d.exposed_population.toLocaleString(),d.facilities_at_risk,d.coastal?d.vulnerability_score+"/100":"—",d.risk_class].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tbody.appendChild(tr)});
+ const coastal=districtRows.filter(d=>d.coastal),sum=coastal.reduce((a,d)=>a+d.affected_km2,0),pop=coastal.reduce((a,d)=>a+d.exposed_population,0),fac=coastal.reduce((a,d)=>a+d.facilities_at_risk,0),top=[...coastal].sort((a,b)=>b.affected_km2-a.affected_km2)[0];
+ $("summaryText").innerHTML=`<strong>${sc} simulated scenario</strong><br>38 districts represented · 14 coastal districts modelled<br><br><b>${sum.toFixed(1)} km²</b> illustrative affected area · <b>${pop.toLocaleString()}</b> illustrative population exposure · <b>${fac}</b> illustrative facilities at risk<br>Highest simulated affected area: <b>${top.name}</b><br><small>SIMULATED CLASSROOM DATA — not measured GIS results.</small>`;
+ if(scenarioChart)scenarioChart.destroy();scenarioChart=new Chart($("scBar"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:[{label:"Simulated affected area (km²)",data:coastal.map(d=>d.affected_km2),backgroundColor:"#3b82f6"}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
+ impactLayer.clearLayers();coastal.forEach(d=>{const r=Math.max(5,Math.sqrt(d.affected_km2)*1.4);L.circleMarker([d.lat,d.lon],{radius:r,color:"#dc6b38",fillColor:"#f59e0b",fillOpacity:.42,weight:2}).bindPopup(`<b>${d.name}</b><br>Simulated affected area: ${d.affected_km2} km²<br>Population exposure: ${d.exposed_population.toLocaleString()}`).addTo(impactLayer)});
+}
+document.addEventListener("DOMContentLoaded",()=>{loadScenario();$("applyCustom")?.addEventListener("click",()=>{const level=Number($("customLevel").value);if(!Number.isFinite(level)||level<=0||level>10){alert("Enter a value above 0 and at most 10 metres.");return;}setScenario(`${level}m (custom)`);});});
+</script>
+</body>
+</html>

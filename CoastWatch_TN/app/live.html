@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Coastal Intelligence | CoastWatch TN</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    .live-status{display:inline-flex;align-items:center;gap:.45rem;font-size:.82rem;font-weight:650;padding:.35rem .65rem;border-radius:20px;background:var(--accent-light);color:var(--accent)}
+    .live-dot{width:8px;height:8px;border-radius:50%;background:#16a34a;display:inline-block}.live-dot.off{background:#d97706}
+    .metric-value{font-size:1.65rem;font-weight:750;letter-spacing:-.04em;margin:.25rem 0}.metric-unit{font-size:.8rem;color:var(--text-muted);font-weight:500}
+    .metric-label{font-size:.84rem;color:var(--text-muted)}.live-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+    .live-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.8rem}.live-controls label{display:flex;flex-direction:column;gap:.35rem;font-size:.82rem;color:var(--text-muted);min-width:230px}
+    .live-controls select{padding:.65rem;border:1px solid var(--border);border-radius:6px;background:var(--bg-card);color:var(--text)}
+    .live-note{font-size:.82rem;color:var(--text-muted);line-height:1.5}.live-error{color:var(--danger);font-size:.9rem}.facility-list{max-height:280px;overflow:auto}.facility-row{padding:.55rem 0;border-bottom:1px solid var(--border);font-size:.86rem}
+    @media(max-width:900px){.live-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.live-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+<header class="site-header">
+  <div class="header-top"><span class="brand-sub">Saveetha School of Engineering · BTA0117</span><span>Coastal Inundation Decision Support</span></div>
+  <div class="header-main"><div class="brand"><div class="brand-logo">CW</div><div class="brand-text"><h1>CoastWatch TN</h1><p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p></div></div><div class="header-actions"><button class="theme-btn" id="themeToggle">🌙 Dark</button><div id="authArea"></div></div></div>
+  <nav class="main-nav">
+    <a href="/index.html">Home</a><a href="/scenario.html">Scenario Modelling</a><a href="/map.html">Interactive Map</a><a href="/live.html" class="active">Live Coastal Data</a><a href="/ahp.html">Vulnerability (AHP)</a><a href="/topsis.html">Risk Ranking (TOPSIS)</a><a href="/comparison.html">Comparison</a><a href="/reports.html">Reports</a>
+  </nav>
+</header>
+<main class="page-wrap">
+  <div class="page-header"><div class="breadcrumb"><a href="/index.html">Home</a> / Live Coastal Data</div><h2>Live Coastal Intelligence</h2><p class="lead">Explore simulated weather, marine conditions, reference elevation and public facilities for all 14 coastal districts.</p></div>
+  <section class="card">
+    <div class="live-controls">
+      <label for="locationSelect">Coastal district / reference location<select id="locationSelect"><option>Loading locations…</option></select></label>
+      <button class="btn" id="refreshBtn">↻ Refresh demo data</button><span id="serviceStatus" class="live-status"><span class="live-dot off"></span> Waiting for request</span>
+    </div>
+    <p class="live-note mt-1" id="locationNote">Locations use representative coastal towns or access points, not surveyed district centroids. Weather and marine grids may be several kilometres from the selected point.</p>
+  </section>
+
+  <div class="grid-2">
+    <section class="card"><div class="flex-between"><h3>Current Weather</h3><span class="live-status" id="weatherStatus">Not loaded</span></div><div class="live-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1rem">
+      <div><div class="metric-label">Air temperature</div><div class="metric-value" id="tempValue">— <span class="metric-unit">°C</span></div></div>
+      <div><div class="metric-label">Relative humidity</div><div class="metric-value" id="humidityValue">— <span class="metric-unit">%</span></div></div>
+      <div><div class="metric-label">Wind speed</div><div class="metric-value" id="windValue">— <span class="metric-unit">km/h</span></div></div>
+      <div><div class="metric-label">Precipitation</div><div class="metric-value" id="rainValue">— <span class="metric-unit">mm</span></div></div>
+      <div><div class="metric-label">Wind gusts</div><div class="metric-value" id="gustValue">— <span class="metric-unit">km/h</span></div></div>
+      <div><div class="metric-label">Sea-level pressure</div><div class="metric-value" id="pressureValue">— <span class="metric-unit">hPa</span></div></div>
+    </div><p class="live-note mt-1" id="weatherTime">Current model conditions will appear here.</p></section>
+
+    <section class="card"><div class="flex-between"><h3>Marine Conditions</h3><span class="live-status" id="marineStatus">Not loaded</span></div><div class="live-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:1rem">
+      <div><div class="metric-label">Significant wave height</div><div class="metric-value" id="waveValue">— <span class="metric-unit">m</span></div></div>
+      <div><div class="metric-label">Wave period</div><div class="metric-value" id="periodValue">— <span class="metric-unit">s</span></div></div>
+      <div><div class="metric-label">Wave direction</div><div class="metric-value" id="waveDirectionValue">— <span class="metric-unit">°</span></div></div>
+      <div><div class="metric-label">Sea surface temperature</div><div class="metric-value" id="sstValue">— <span class="metric-unit">°C</span></div></div>
+      <div><div class="metric-label">Modelled sea-level height</div><div class="metric-value" id="seaLevelValue">— <span class="metric-unit">m</span></div></div>
+      <div><div class="metric-label">Ocean current speed</div><div class="metric-value" id="currentValue">— <span class="metric-unit">km/h</span></div></div>
+      <div><div class="metric-label">Current direction</div><div class="metric-value" id="currentDirectionValue">— <span class="metric-unit">°</span></div></div>
+    </div><p class="live-note mt-1" id="marineTime">Marine model values are forecast data, not a local tide-gauge observation. Sea-level height is referenced to global mean sea level and can be unreliable close to complex coastlines.</p></section>
+  </div>
+
+  <section class="card"><h3>Next 24 Hours — Marine Forecast</h3><p class="live-note mb-1">Forecast wave height and wind speed from the selected location's nearest model grid cells.</p><div style="height:280px;position:relative"><canvas id="forecastChart"></canvas></div></section>
+
+  <div class="grid-2">
+    <section class="card"><div class="flex-between"><h3>Point Elevation Lookup</h3><button class="btn btn-sm btn-outline" id="elevationBtn">Get elevation</button></div><div class="metric-value" id="elevationValue">— <span class="metric-unit">m</span></div><p class="live-note" id="elevationNote">On-demand ASTER 30 m elevation lookup through OpenTopoData. A single point sample is not a substitute for a DEM raster or inundation model.</p></section>
+    <section class="card"><div class="flex-between"><h3>Nearby Public Facilities</h3><select id="facilityCategory" class="form-control" style="max-width:210px"><option value="all">All mapped facilities</option><option value="hospital">Hospitals</option><option value="clinic">Clinics</option><option value="school">Schools</option><option value="fire_station">Fire stations</option><option value="police">Police stations</option><option value="shelter">Shelters</option></select><button class="btn btn-sm btn-outline" id="facilitiesBtn">Load demo facilities</button></div><div class="live-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:.8rem 0"><div><div class="metric-label">Facilities found</div><div class="metric-value" id="facilityCount">—</div></div><div><div class="metric-label">Hospitals / clinics</div><div class="metric-value" id="healthCount">—</div></div><div><div class="metric-label">Schools</div><div class="metric-value" id="schoolCount">—</div></div></div><p class="live-note" id="facilitySourceNote">OpenStreetMap coverage depends on community mapping.</p><div class="facility-list" id="facilityList"><p class="live-note">Facility records have not been requested.</p></div></section>
+  </div>
+
+  <section class="card"><h3>Coastal Reference Map</h3><div class="map-container" style="height:420px"><div id="liveMap" style="height:100%;width:100%"></div></div><p class="live-note mt-1">Map tiles and facility records are supplied by OpenStreetMap. Facility completeness depends on community mapping; absence from the map does not mean a facility does not exist.</p></section>
+  <section class="alert alert-info"><strong>Data integrity note:</strong> All displayed weather, marine, elevation and facility values are simulated classroom data. They are included to demonstrate how a live-data interface behaves. These are not official hazard warnings, tide-gauge readings, validated evacuation inventories or operational forecasts. Existing scenario inundation areas and exposure figures in other modules remain illustrative until validated DEM, boundary and exposure datasets are integrated.</section>
+  <p class="live-note">Attribution: OpenStreetMap basemap attribution applies; all dashboard measurements and facility records are synthetic demonstration data.</p>
+</main>
+<footer class="site-footer"><div>CoastWatch TN · Coastal Inundation Decision Support</div></footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/js/theme.js"></script><script src="/js/live.js"></script>
+</body></html>

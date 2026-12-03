@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login / Register | CoastWatch TN</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <header class="site-header">
+    <div class="header-top">
+      <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
+      <span>Coastal Inundation Decision Support</span>
+    </div>
+    <div class="header-main">
+      <div class="brand">
+        <div class="brand-logo">CW</div>
+        <div class="brand-text">
+          <h1>CoastWatch TN</h1>
+          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
+        <div id="authArea"></div>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="/index.html">Home</a>
+      
+      
+      <a href="/scenario.html">Scenario Modelling</a>
+      <a href="/map.html">Interactive Map</a><a href="/live.html">Live Coastal Data</a>
+      <a href="/ahp.html">Vulnerability (AHP)</a>
+      <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
+      <a href="/comparison.html">Comparison</a>
+      <a href="/reports.html">Reports</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div class="breadcrumb"><a href="/index.html">Home</a> / Login</div>
+      <h2>Login / Register</h2>
+      <p class="lead">Local accounts for saving AHP/TOPSIS results and reports. First registered user becomes administrator.</p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Login</h3>
+        <div class="form-group">
+          <label>Username or Email</label>
+          <input type="text" id="loginUser" class="form-control" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPass" class="form-control" autocomplete="current-password">
+        </div>
+        <button class="btn btn-block" id="btnLogin">Login</button>
+        <p id="loginMsg" class="mt-1 text-muted" style="font-size:0.85rem;"></p>
+      </div>
+
+      <div class="card">
+        <h3>Register</h3>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="regUser" class="form-control" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="regEmail" class="form-control" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label>Password (min 6 characters)</label>
+          <input type="password" id="regPass" class="form-control" autocomplete="new-password">
+        </div>
+        <button class="btn btn-block" id="btnReg">Create Account</button>
+        <p id="regMsg" class="mt-1 text-muted" style="font-size:0.85rem;"></p>
+      </div>
+    </div>
+
+    <div class="alert alert-info">
+      Accounts and data are stored only on this local machine (SQLite). Do not use real passwords you use elsewhere. This is a demonstration system bound to localhost.
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
+  </footer>
+
+  <script src="/js/theme.js"></script>
+  <script>
+    document.getElementById("btnLogin").addEventListener("click", async () => {
+      const username = document.getElementById("loginUser").value.trim();
+      const password = document.getElementById("loginPass").value;
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      const msg = document.getElementById("loginMsg");
+      if (data.error) {
+        msg.style.color = "var(--danger)";
+        msg.textContent = data.error;
+      } else {
+        msg.style.color = "var(--success)";
+        msg.textContent = "Welcome, " + data.username + "! Redirecting…";
+        setTimeout(() => location.href = "/", 800);
+      }
+    });
+
+    document.getElementById("btnReg").addEventListener("click", async () => {
+      const username = document.getElementById("regUser").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPass").value;
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ username, email, password })
+      });
+      const data = await res.json();
+      const msg = document.getElementById("regMsg");
+      if (data.error) {
+        msg.style.color = "var(--danger)";
+        msg.textContent = data.error;
+      } else {
+        msg.style.color = "var(--success)";
+        msg.textContent = "Account created" + (data.role === "admin" ? " (you are Admin)" : "") + ". Redirecting…";
+        setTimeout(() => location.href = "/", 800);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin | CoastWatch TN</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <header class="site-header">
+    <div class="header-top">
+      <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
+      <span>Coastal Inundation Decision Support</span>
+    </div>
+    <div class="header-main">
+      <div class="brand">
+        <div class="brand-logo">CW</div>
+        <div class="brand-text">
+          <h1>CoastWatch TN</h1>
+          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
+        <div id="authArea"></div>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="/index.html">Home</a>
+      
+      
+      <a href="/scenario.html">Scenario Modelling</a>
+      <a href="/map.html">Interactive Map</a><a href="/live.html">Live Coastal Data</a>
+      <a href="/ahp.html">Vulnerability (AHP)</a>
+      <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
+      <a href="/comparison.html">Comparison</a>
+      <a href="/reports.html">Reports</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div class="breadcrumb"><a href="/index.html">Home</a> / Admin</div>
+      <h2>Administrator Panel</h2>
+      <p class="lead">Simple overview for the local demonstration system. First registered user is admin.</p>
+    </div>
+
+    <div id="adminContent">
+      <div class="card">
+        <p class="text-muted">Checking access…</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
+  </footer>
+
+  <script src="/js/theme.js"></script>
+  <script>
+    async function loadAdmin() {
+      const res = await fetch("/api/admin/overview");
+      const data = await res.json();
+      const box = document.getElementById("adminContent");
+      if (data.error) {
+        box.innerHTML = `<div class="card"><div class="alert alert-warning">${data.error}. <a href="/login.html">Login</a> as admin.</div></div>`;
+        return;
+      }
+      box.innerHTML = `
+        <div class="grid-3">
+          <div class="card stat-card"><div class="value">${data.users}</div><div class="label">Registered Users</div></div>
+          <div class="card stat-card"><div class="value">${data.pending_datasets}</div><div class="label">Pending Datasets</div></div>
+          <div class="card stat-card"><div class="value">${data.activity.length}</div><div class="label">Recent Activities Shown</div></div>
+        </div>
+        <div class="card">
+          <h3>Recent Activity</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>User</th><th>Action</th><th>Detail</th><th>Time</th></tr></thead>
+              <tbody>
+                ${data.activity.map(a => `<tr>
+                  <td>${a.username || "–"}</td>
+                  <td>${a.action}</td>
+                  <td>${a.detail || ""}</td>
+                  <td>${a.created_at}</td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+    document.addEventListener("DOMContentLoaded", loadAdmin);
+  </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+#!/usr/bin/env sh\ncd "$(dirname "$0")"\npython3 server.py\n

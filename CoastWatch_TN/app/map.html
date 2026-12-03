@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Map | CoastWatch TN</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <header class="site-header">
+    <div class="header-top">
+      <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
+      <span>Coastal Inundation Decision Support</span>
+    </div>
+    <div class="header-main">
+      <div class="brand">
+        <div class="brand-logo">CW</div>
+        <div class="brand-text">
+          <h1>CoastWatch TN</h1>
+          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
+        <div id="authArea"></div>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="/index.html">Home</a>
+      
+      
+      <a href="/scenario.html">Scenario Modelling</a>
+      <a href="/map.html" class="active">Interactive Map</a>
+      <a href="/ahp.html">Vulnerability (AHP)</a>
+      <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
+      <a href="/comparison.html">Comparison</a>
+      <a href="/reports.html">Reports</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div class="breadcrumb"><a href="/index.html">Home</a> / Interactive Map</div>
+      <h2>Interactive Coastal Map</h2>
+      <p class="lead">Explore all 38 district locator points and illustrative coastal impact overlays for the selected scenario.</p>
+    </div>
+
+    <div class="grid-2" style="grid-template-columns: 280px 1fr;">
+      <div class="layer-panel">
+        <h3 style="font-size:1rem; margin-bottom:0.75rem;">Layer Controls</h3>
+        <p class="text-muted" style="font-size:0.82rem; margin-bottom:0.75rem;">Simulated scenario overlays</p>
+        <label><input type="checkbox" id="lyr05" data-sc="0.5m"> 0.5 m SLR <span style="color:#3b82f6">■</span></label>
+        <label><input type="checkbox" id="lyr10" data-sc="1.0m"> 1.0 m SLR <span style="color:#f59e0b">■</span></label>
+        <label><input type="checkbox" id="lyr15" data-sc="1.5m"> 1.5 m SLR <span style="color:#ef4444">■</span></label>
+        <label><input type="checkbox" id="lyr20" data-sc="2.0m"> 2.0 m SLR <span style="color:#7c3aed">■</span></label>
+        <hr style="border:none; border-top:1px solid var(--border); margin:1rem 0;">
+        <p class="text-muted" style="font-size:0.8rem;">
+          Click district markers for names. Markers are approximate locations, not administrative boundaries.
+        </p>
+        <div class="mt-2">
+          <button class="btn btn-sm btn-outline" onclick="CWMap.getMap().setView([10.5,79.5],7)">Reset View</button>
+        </div>
+      </div>
+      <div>
+        <div class="map-container" style="height:560px;">
+          <div id="fullMap" style="width:100%;height:100%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info mt-2">
+      Base map: OpenStreetMap. Orange circles are illustrative simulation overlays, not surveyed boundaries or real flood extents.
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/map.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      CWMap.init("fullMap", { zoom: 7 });
+      document.querySelectorAll(".layer-panel input[type=checkbox]").forEach(cb => {
+        cb.addEventListener("change", () => {
+          CWMap.toggleScenario(cb.dataset.sc, cb.checked);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

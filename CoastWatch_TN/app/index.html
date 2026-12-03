@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CoastWatch TN | Home</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <header class="site-header">
+    <div class="header-top">
+      <span class="brand-sub">Saveetha School of Engineering · BTA0117 – Biology and Environmental Science for Engineers</span>
+      <span>Coastal Inundation Decision Support</span>
+    </div>
+    <div class="header-main">
+      <div class="brand">
+        <div class="brand-logo">CW</div>
+        <div class="brand-text">
+          <h1>CoastWatch TN</h1>
+          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
+        <div id="authArea"></div>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="/index.html" class="active">Home</a>
+      
+      
+      <a href="/scenario.html">Scenario Modelling</a>
+      <a href="/map.html">Interactive Map</a>
+      <a href="/live.html">Live Coastal Data</a>
+      <a href="/ahp.html">Vulnerability (AHP)</a>
+      <a href="/topsis.html">Risk Ranking (TOPSIS)</a>
+      <a href="/comparison.html">Comparison</a>
+      <a href="/reports.html">Reports</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div class="breadcrumb">Home</div>
+      <h2>Tamil Nadu Coastal Risk Dashboard</h2>
+      <p class="lead">Interactive statewide classroom simulation for sea-level-rise scenarios, coastal exposure and multi-criteria risk prioritisation.</p>
+    </div>
+
+    <div class="grid-4 mb-2">
+      <div class="card stat-card">
+        <div class="value" id="statArea">—</div>
+        <div class="label">Simulated Affected Area (km²)</div>
+      </div>
+      <div class="card stat-card">
+        <div class="value">38</div>
+        <div class="label">Districts Represented</div>
+      </div>
+      <div class="card stat-card">
+        <div class="value" id="statTop">—</div>
+        <div class="label">Highest Impact District</div>
+      </div>
+      <div class="card stat-card">
+        <div class="value" id="statScenario">1.0 m</div>
+        <div class="label">Active Scenario</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Interactive Scenario Impact</h3>
+      <p class="text-muted mb-1">Choose a sea-level-rise scenario. Charts and stats update instantly.</p>
+      <div class="scenario-chips" id="homeChips">
+        <button class="scenario-chip" data-sc="0.5m">0.5 m</button>
+        <button class="scenario-chip active" data-sc="1.0m">1.0 m</button>
+        <button class="scenario-chip" data-sc="1.5m">1.5 m</button>
+        <button class="scenario-chip" data-sc="2.0m">2.0 m</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h4 class="mb-1" style="font-size:0.95rem;">Affected Area by District (km²)</h4>
+          <div style="position:relative; height:280px;">
+            <canvas id="barChart"></canvas>
+          </div>
+        </div>
+        <div>
+          <h4 class="mb-1" style="font-size:0.95rem;">Share of Total Impact</h4>
+          <div style="position:relative; height:280px;">
+            <canvas id="doughnutChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>Scenario Modelling</h3>
+        <p class="text-muted">Explore inundation under 0.5–2.0 m rise with map and district table.</p>
+        <a href="/scenario.html" class="btn btn-sm mt-1">Open Module →</a>
+      </div>
+      <div class="card">
+        <h3>Vulnerability (AHP)</h3>
+        <p class="text-muted">Build pairwise comparisons and get consistent criteria weights.</p>
+        <a href="/ahp.html" class="btn btn-sm mt-1">Open AHP →</a>
+      </div>
+      <div class="card">
+        <h3>Risk Ranking (TOPSIS)</h3>
+        <p class="text-muted">Rank coastal districts by multi-criteria risk score.</p>
+        <a href="/topsis.html" class="btn btn-sm mt-1">Open TOPSIS →</a>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Map Preview</h3>
+        <div class="map-container" style="height:300px;">
+          <div id="homeMap" style="width:100%;height:100%;"></div>
+        </div>
+        <a href="/map.html" class="btn btn-sm btn-outline mt-1">Full Interactive Map →</a>
+        <a href="/live.html" class="btn btn-sm mt-1">Open Live Coastal Data →</a>
+      </div>
+      <div class="card">
+        <h3>Key Functionalities</h3>
+        <ul>
+          <li><strong>Live scenario switching</strong> – charts & stats update instantly</li>
+          <li><strong>Interactive map</strong> – toggle inundation layers</li>
+          <li><strong>Coastal intelligence simulation</strong> – weather, marine conditions, point elevation and public facilities</li>
+          <li><strong>AHP calculator</strong> – real weights + consistency ratio</li>
+          <li><strong>TOPSIS ranking</strong> – multi-criteria district prioritisation</li>
+          <li><strong>Comparison table</strong> – all scenarios side-by-side</li>
+          <li><strong>Report generator</strong> – printable academic summary</li>
+          <li><strong>Light / Dark mode</strong> – comfortable viewing</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card mt-2">
+      <div class="flex-between"><h3>Simulated Chennai Coastal Snapshot</h3><span class="text-muted" id="homeLiveStatus">Demo data ready</span></div>
+      <div class="grid-4 mt-1">
+        <div><div class="text-muted">Air temperature</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveTemp">—</div></div>
+        <div><div class="text-muted">Wind speed</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveWind">—</div></div>
+        <div><div class="text-muted">Wave height</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveWave">—</div></div>
+        <div><div class="text-muted">Sea surface temperature</div><div class="stat-value" style="font-size:1.35rem;font-weight:750;margin-top:.25rem" id="homeLiveSST">—</div></div>
+      </div>
+      <p class="text-muted mt-1" style="font-size:.8rem">Illustrative simulated snapshot for Chennai. <a href="/live.html">Open Live Coastal Intelligence for all 14 coastal reference locations →</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="/js/theme.js"></script>
+  <script src="/js/map.js"></script>
+  <script>
+    let DISTRICT_ORDER = [];
+    let impactData = {};
+    let barChart, doughnutChart;
+    let currentSc = "1.0m";
+    const COLORS = ["#0b3d91","#3b82f6","#0ea5e9","#14b8a6","#f59e0b","#ef4444","#8b5cf6","#64748b"];
+
+    function isDark() {
+      return document.documentElement.getAttribute("data-theme") === "dark";
+    }
+    function chartDefaults() {
+      const dark = isDark();
+      return { color: dark ? "#e2e8f0" : "#1a2332", grid: dark ? "#334155" : "#e2e8f0" };
+    }
+
+    function buildCharts() {
+      const values = DISTRICT_ORDER.map(d => (impactData[currentSc] || {})[d.id] || 0);
+      const labels = DISTRICT_ORDER.map(d => d.name);
+      const opts = chartDefaults();
+      if (barChart) barChart.destroy();
+      if (doughnutChart) doughnutChart.destroy();
+
+      barChart = new Chart(document.getElementById("barChart"), {
+        type: "bar",
+        data: { labels, datasets: [{ label: "Affected km²", data: values, backgroundColor: COLORS, borderRadius: 4 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: opts.color, maxRotation: 45 }, grid: { color: opts.grid } },
+            y: { ticks: { color: opts.color }, grid: { color: opts.grid }, beginAtZero: true }
+          }
+        }
+      });
+
+      doughnutChart = new Chart(document.getElementById("doughnutChart"), {
+        type: "doughnut",
+        data: { labels, datasets: [{ data: values, backgroundColor: COLORS, borderWidth: 2, borderColor: isDark() ? "#1e293b" : "#fff" }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: "right", labels: { color: opts.color, boxWidth: 12, font: { size: 11 } } } }
+        }
+      });
+    }
+
+    function updateStats() {
+      const impact = impactData[currentSc] || {};
+      let total = 0, topId = null, topVal = -1;
+      DISTRICT_ORDER.forEach(d => {
+        const v = impact[d.id] || 0;
+        total += v;
+        if (v > topVal) { topVal = v; topId = d.name; }
+      });
+      document.getElementById("statArea").textContent = total;
+      document.getElementById("statTop").textContent = topId || "—";
+      document.getElementById("statScenario").textContent = currentSc;
+    }
+
+    function setScenario(sc) {
+      currentSc = sc;
+      document.querySelectorAll("#homeChips .scenario-chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.sc === sc);
+      });
+      updateStats();
+      buildCharts();
+      if (window.CWMap) CWMap.showScenario(sc);
+    }
+
+    async function init() {
+      for (const sc of ["0.5m","1.0m","1.5m","2.0m"]) {
+        const response=await fetch(`/api/impact?scenario=${sc}`), payload=await response.json();
+        impactData[sc]=Object.fromEntries((payload.data||[]).map(d=>[d.id,d.affected_km2]));
+        if(sc==="1.0m"){
+          DISTRICT_ORDER=payload.data.filter(d=>d.coastal).map(d=>({id:d.id,name:d.name}));
+          document.getElementById("statArea").textContent=payload.summary.affected_area_km2.toLocaleString();
+          document.getElementById("statTop").textContent=payload.summary.highest_impact;
+        }
+      }
+      setScenario("1.0m");
+      CWMap.init("homeMap", { zoom: 6 });
+      document.getElementById("homeChips").addEventListener("click", e => { if(e.target.classList.contains("scenario-chip")) setScenario(e.target.dataset.sc); });
+      const observer=new MutationObserver(()=>{if(impactData[currentSc])buildCharts();});
+      observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+    }
+    async function loadHomeLiveSnapshot() {
+      const status=document.getElementById("homeLiveStatus");
+      try {const data=await(await fetch("/api/live/conditions?district=chennai")).json();const c=data.weather.current||{},m=data.marine.hourly||{};let i=0;
+        document.getElementById("homeLiveTemp").textContent=`${c.temperature_2m} °C`;
+        document.getElementById("homeLiveWind").textContent=`${c.wind_speed_10m} km/h`;
+        document.getElementById("homeLiveWave").textContent=`${m.wave_height?.[i]} m`;
+        document.getElementById("homeLiveSST").textContent=`${m.sea_surface_temperature?.[i]} °C`;
+        status.textContent="SIMULATED CLASSROOM DATA";
+      } catch(err){status.textContent="Demo snapshot unavailable";}
+    }
+    document.addEventListener("DOMContentLoaded",()=>{init();loadHomeLiveSnapshot();});
+  </script>
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Risk Ranking (TOPSIS) | CoastWatch TN</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div class="demo-ribbon">ACADEMIC DEMONSTRATION MODE · Synthetic data used for simulated results · Not for real-world emergency or planning decisions</div>
+  <header class="site-header">
+    <div class="header-top">
+      <span class="brand-sub">Saveetha School of Engineering · BTA0117</span>
+      <span>Coastal Inundation Decision Support</span>
+    </div>
+    <div class="header-main">
+      <div class="brand">
+        <div class="brand-logo">CW</div>
+        <div class="brand-text">
+          <h1>CoastWatch TN</h1>
+          <p>GIS-Based Coastal Inundation Modelling under Sea-Level Rise</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="theme-btn" id="themeToggle">🌙 Dark</button>
+        <div id="authArea"></div>
+      </div>
+    </div>
+    <nav class="main-nav">
+      <a href="/index.html">Home</a>
+      
+      
+      <a href="/scenario.html">Scenario Modelling</a>
+      <a href="/map.html">Interactive Map</a><a href="/live.html">Live Coastal Data</a>
+      <a href="/ahp.html">Vulnerability (AHP)</a>
+      <a href="/topsis.html" class="active">Risk Ranking (TOPSIS)</a>
+      <a href="/comparison.html">Comparison</a>
+      <a href="/reports.html">Reports</a>
+    </nav>
+  </header>
+
+  <main class="page-wrap">
+    <div class="page-header">
+      <div class="breadcrumb"><a href="/index.html">Home</a> / Risk Ranking (TOPSIS)</div>
+      <h2>Coastal Risk Prioritization — TOPSIS</h2>
+      <p class="lead">Module 3 — Multi-Criteria Decision Analysis using TOPSIS to rank coastal locations by risk under a chosen scenario.</p>
+    </div>
+
+    <div class="alert alert-info">
+      All 14 coastal districts are included. No validated statewide exposure-indicator dataset is packaged, so the matrix starts blank. Enter sourced values for every district and criterion before running TOPSIS. The tool will not generate rankings from invented defaults. Higher score = higher relative priority under your supplied inputs.
+    </div>
+
+    <div class="card">
+      <h3>Decision Matrix — demonstration inputs only; replace with verified district indicators before interpreting any ranking.</h3>
+      <div class="table-wrap">
+        <table id="topsisTable">
+          <thead>
+            <tr>
+              <th>District</th>
+              <th>Affected Area (km²)</th>
+              <th>Pop. at Risk (×1000)</th>
+              <th>Infra. Exposure (1–10)</th>
+              <th>Mean Elev. (m)</th>
+            </tr>
+          </thead>
+          <tbody id="topsisBody"></tbody>
+        </table>
+      </div>
+
+      <h4 class="mt-2 mb-1">Criteria Weights (sum need not be 1 — will be normalised)</h4>
+      <div class="grid-4" id="weightInputs"></div>
+
+      <h4 class="mt-2 mb-1">Criterion Type</h4>
+      <p class="text-muted" style="font-size:0.85rem;">Benefit = higher value increases risk priority; Cost = higher value decreases risk priority (e.g. elevation).</p>
+      <div id="benefitInputs" class="flex gap-2" style="flex-wrap:wrap;"></div>
+
+      <div class="flex gap-1 mt-2">
+        <button class="btn" id="btnRun">Run TOPSIS</button>
+        <button class="btn btn-outline" id="btnResetT">Reset Defaults</button>
+        <button class="btn btn-outline" id="btnSaveT">Save Ranking</button>
+      </div>
+    </div>
+
+    <div class="card" id="rankCard" style="display:none;">
+      <h3>TOPSIS Ranking Results</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>District</th>
+              <th>Closeness Score</th>
+              <th>Relative Priority</th>
+            </tr>
+          </thead>
+          <tbody id="rankBody"></tbody>
+        </table>
+      </div>
+      <div class="result-box mt-2">
+        <h4>Interpretation</h4>
+        <p id="rankInterp"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Method Steps</h3>
+      <ol style="padding-left:1.3rem; color:var(--text-muted);">
+        <li>Construct decision matrix (alternatives × criteria).</li>
+        <li>Vector-normalise the matrix.</li>
+        <li>Apply criteria weights.</li>
+        <li>Determine positive-ideal and negative-ideal solutions.</li>
+        <li>Compute separation distances and closeness coefficient for each alternative.</li>
+        <li>Rank alternatives by closeness (higher = closer to the highest-risk ideal profile).</li>
+      </ol>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div>CoastWatch TN · Coastal Inundation Decision Support</div>
+  </footer>
+
+  <script src="/js/theme.js"></script>
+  <script src="/js/topsis.js"></script>
+  <script>
+    let alts = [...TOPSIS.DEFAULT_ALTERNATIVES];
+    let matrix = TOPSIS.DEFAULT_MATRIX.map(r => [...r]);
+    let weights = [...TOPSIS.DEFAULT_WEIGHTS];
+    let benefit = [...TOPSIS.DEFAULT_BENEFIT];
+    const criteria = TOPSIS.DEFAULT_CRITERIA;
+
+    function buildUI() {
+      const body = document.getElementById("topsisBody");
+      body.innerHTML = "";
+      alts.forEach((name, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><strong>${name}</strong></td>` +
+          matrix[i].map((v, j) =>
+            `<td><input type="number" step="any" value="${v ?? ""}" data-i="${i}" data-j="${j}" class="cell" style="width:80px;text-align:center;"></td>`
+          ).join("");
+        body.appendChild(tr);
+      });
+      document.querySelectorAll(".cell").forEach(inp => {
+        inp.addEventListener("change", e => {
+          matrix[+e.target.dataset.i][+e.target.dataset.j] = e.target.value === "" ? null : Number(e.target.value);
+        });
+      });
+
+      const wBox = document.getElementById("weightInputs");
+      wBox.innerHTML = criteria.map((c, j) =>
+        `<div class="form-group">
+          <label>${c}</label>
+          <input type="number" step="0.01" min="0" value="${weights[j]}" data-j="${j}" class="form-control w-inp">
+        </div>`
+      ).join("");
+      document.querySelectorAll(".w-inp").forEach(inp => {
+        inp.addEventListener("change", e => { weights[+e.target.dataset.j] = parseFloat(e.target.value) || 0; });
+      });
+
+      const bBox = document.getElementById("benefitInputs");
+      bBox.innerHTML = criteria.map((c, j) =>
+        `<label style="font-size:0.88rem;"><input type="checkbox" data-j="${j}" class="b-inp" ${benefit[j]?"checked":""}> ${c} (Benefit)</label>`
+      ).join("");
+      document.querySelectorAll(".b-inp").forEach(inp => {
+        inp.addEventListener("change", e => { benefit[+e.target.dataset.j] = e.target.checked; });
+      });
+    }
+
+    function run() {
+      try {
+        const result = TOPSIS.compute(matrix, weights, benefit);
+        const rankBody = document.getElementById("rankBody");
+        rankBody.innerHTML = "";
+        result.ranking.forEach((idx, rank) => {
+          const tr = document.createElement("tr");
+          const score = result.scores[idx];
+          const bar = Math.round(score * 100);
+          tr.innerHTML = `
+            <td><strong>#${rank + 1}</strong></td>
+            <td>${alts[idx]}</td>
+            <td>${score}</td>
+            <td><div class="weight-bar" style="width:120px;display:inline-block;vertical-align:middle;"><span style="width:${bar}%"></span></div> ${bar}%</td>`;
+          rankBody.appendChild(tr);
+        });
+        document.getElementById("rankCard").style.display = "block";
+        const top = alts[result.ranking[0]];
+        document.getElementById("rankInterp").textContent =
+          `Under the current criteria and weights, ${top} ranks highest in relative coastal risk priority. Rankings are sensitive to weights and should be interpreted together with local knowledge and higher-resolution data.`;
+        window.lastTOPSIS = { alts, scores: result.scores, ranking: result.ranking };
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    }
+
+    document.getElementById("btnRun").addEventListener("click", run);
+    document.getElementById("btnResetT").addEventListener("click", () => {
+      alts = [...TOPSIS.DEFAULT_ALTERNATIVES];
+      matrix = TOPSIS.DEFAULT_MATRIX.map(r => [...r]);
+      weights = [...TOPSIS.DEFAULT_WEIGHTS];
+      benefit = [...TOPSIS.DEFAULT_BENEFIT];
+      buildUI();
+      document.getElementById("rankCard").style.display = "none";
+    });
+    document.getElementById("btnSaveT").addEventListener("click", async () => {
+      if (!window.lastTOPSIS) { alert("Run TOPSIS first"); return; }
+      const res = await fetch("/api/save", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          kind: "topsis",
+          title: "TOPSIS Ranking " + new Date().toLocaleString(),
+          payload: window.lastTOPSIS
+        })
+      });
+      const data = await res.json();
+      if (data.error) alert(data.error);
+      else alert("Saved successfully");
+    });
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      try {
+        const payload=await(await fetch("/api/impact?scenario=1.0m")).json();
+        const coastal=(payload.data||[]).filter(d=>d.coastal);
+        alts=coastal.map(d=>d.name);
+        matrix=coastal.map(d=>[d.affected_km2,d.exposed_population,d.facilities_at_risk,d.mean_elevation_m]);
+      } catch(e) { /* retain local demo defaults if the API is unavailable */ }
+      buildUI();
+    });
+  </script>
+</body>
+</html>
