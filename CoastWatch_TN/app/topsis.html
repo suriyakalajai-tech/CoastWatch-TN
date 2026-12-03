@@ -121,10 +121,10 @@
   <script src="/js/simulation-data.js"></script><script src="/js/theme.js"></script>
   <script src="/js/topsis.js"></script>
   <script>
-    const initialRows = CWData.rows(1).filter(d => d.coastal);
-    let alts = initialRows.map(d => d.name);
-    let matrix = initialRows.map(d => [d.affected_km2, d.exposed_population / 1000, d.facilities_at_risk, d.mean_elevation_m]);
-    const initialMatrix = matrix.map(r => [...r]);
+    let initialRows = [];
+    let alts = [];
+    let matrix = [];
+    let initialMatrix = [];
     let weights = (() => { try { const saved=JSON.parse(localStorage.getItem('coastwatch-ahp-weights')||'null'); return Array.isArray(saved)&&saved.length===4?saved:[...TOPSIS.DEFAULT_WEIGHTS]; } catch(e) { return [...TOPSIS.DEFAULT_WEIGHTS]; } })();
     let benefit = [...TOPSIS.DEFAULT_BENEFIT];
     const criteria = TOPSIS.DEFAULT_CRITERIA;
