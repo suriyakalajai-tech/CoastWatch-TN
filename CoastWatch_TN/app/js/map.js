@@ -11,7 +11,7 @@ const CWMap=(()=>{
  function buildRaster(result){
   const g=result.grid,w=g.width,h=g.height,land=result.land_mask||[],sea=result.sea_mask||[],elev=result.terrain_grid||[],wet=new Set((result.wet_cells||[]).map(p=>p[0]+","+p[1]));
   const elevation=makeCanvas(w,h,ctx=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(land[y]?.[x]==="1"){ctx.fillStyle=colorElevation(Number(elev[y]?.[x]||0));ctx.fillRect(x,y,1.03,1.03);}});
-  const inundation=makeCanvas(w,h,ctx=>{for(const id of wet){const [x,y]=id.split(",").map(Number);if(land[y]?.[x]!=="1")continue;const d=Math.max(0,Number(result.scenario_level_m)-Number(elev[y]?.[x]||0));ctx.fillStyle=depthColor(d);ctx.fillRect(x,y,1.03,1.03);}});
+  const inundation=makeCanvas(w,h,ctx=>{ctx.fillStyle="#168ed0";for(const id of wet){const [x,y]=id.split(",").map(Number);if(land[y]?.[x]==="1")ctx.fillRect(x,y,1.03,1.03);}});
   const depth=makeCanvas(w,h,ctx=>{for(const id of wet){const [x,y]=id.split(",").map(Number);if(land[y]?.[x]!=="1")continue;const d=Math.max(0,Number(result.scenario_level_m)-Number(elev[y]?.[x]||0));ctx.fillStyle=depthColor(d);ctx.fillRect(x,y,1.03,1.03);}});
   const coast=makeCanvas(w,h,ctx=>{ctx.strokeStyle="#f6e7bf";ctx.lineWidth=.8;ctx.beginPath();for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(land[y]?.[x]==="1"){if(sea[y]?.[x-1]==="1"){ctx.moveTo(x,y);ctx.lineTo(x,y+1);}if(sea[y]?.[x+1]==="1"){ctx.moveTo(x+1,y);ctx.lineTo(x+1,y+1);}if(sea[y-1]?.[x]==="1"){ctx.moveTo(x,y);ctx.lineTo(x+1,y);}if(sea[y+1]?.[x]==="1"){ctx.moveTo(x,y+1);ctx.lineTo(x+1,y+1);}}ctx.stroke();});
   return{elevation,inundation,depth,coast,wet,land,elev,g,bounds:gridBounds(g)};
@@ -26,16 +26,32 @@ const CWMap=(()=>{
    marker.bindTooltip(esc(a.name),{direction:"top"});marker.addTo(s.facilities);
   });
  }
+ function syncLayers(s){
+  for(const key of ["elevation","inundation","depth","coast"]){
+   const layer=s.rasters[key],visible=!!s.visibility[key];
+   if(!layer)continue;
+   if(visible&&!s.map.hasLayer(layer))layer.addTo(s.map);
+   else if(!visible&&s.map.hasLayer(layer))s.map.removeLayer(layer);
+  }
+  if(s.visibility.facilities&&!s.map.hasLayer(s.facilities))s.facilities.addTo(s.map);
+  else if(!s.visibility.facilities&&s.map.hasLayer(s.facilities))s.map.removeLayer(s.facilities);
+  s.boundaries.eachLayer(layer=>layer.bringToFront?.());
+  if(s.visibility.coast)s.rasters.coast?.bringToFront?.();
+  if(s.visibility.facilities)s.facilities.eachLayer(layer=>layer.bringToFront?.());
+ }
  function render(s,result){
-  s.result=result;s.grid=buildRaster(result);removeOverlays(s);
-  const vis=s.visibility;
-  addRaster(s,"elevation",s.grid.elevation,vis.elevation?.55:0);
-  addRaster(s,"inundation",s.grid.inundation,vis.inundation?.86:0);
-  addRaster(s,"depth",s.grid.depth,vis.depth?.88:0);
-  addRaster(s,"coast",s.grid.coast,vis.coast?1:0);
-  if(!vis.facilities&&s.map.hasLayer(s.facilities))s.map.removeLayer(s.facilities);else if(vis.facilities&&!s.map.hasLayer(s.facilities))s.facilities.addTo(s.map);
-  renderFacilities(s,result);
-  s.boundaries.eachLayer(layer=>layer.bringToFront?.());if(vis.facilities)s.facilities.eachLayer(layer=>layer.bringToFront?.());
+  const changed=s.renderedResult!==result;
+  if(changed){
+   s.result=result;s.renderedResult=result;s.grid=buildRaster(result);removeOverlays(s);
+   s.rasters={
+    elevation:L.imageOverlay(s.grid.elevation,s.grid.bounds,{opacity:.55,interactive:false,className:"cw-raster-layer"}),
+    inundation:L.imageOverlay(s.grid.inundation,s.grid.bounds,{opacity:.48,interactive:false,className:"cw-raster-layer"}),
+    depth:L.imageOverlay(s.grid.depth,s.grid.bounds,{opacity:.86,interactive:false,className:"cw-raster-layer"}),
+    coast:L.imageOverlay(s.grid.coast,s.grid.bounds,{opacity:1,interactive:false,className:"cw-raster-layer"})
+   };
+   renderFacilities(s,result);
+  }
+  syncLayers(s);
   const n=result.connected_land_cells||0;
   s.status?.(n+" connected flooded land cells · "+Number(result.scenario_level_m).toFixed(1)+" m scenario");
  }
@@ -65,7 +81,7 @@ const CWMap=(()=>{
   }).finally(()=>{if(scenarioPromise===p)scenarioPromise=null;});
   p.level=next;scenarioPromise=p;return p;
  }
- function toggleLayer(name,enabled){states.forEach(s=>{if(!(name in s.visibility))return;s.visibility[name]=!!enabled;if(s.result)render(s,s.result);});}
+ function toggleLayer(name,enabled){states.forEach(s=>{if(!(name in s.visibility))return;s.visibility[name]=!!enabled;if(s.result)syncLayers(s);});}
  function zoomBy(direction){states.forEach(s=>s.map.setZoom(s.map.getZoom()+(direction>0?1:-1)));}
  function resetZoom(){states.forEach(s=>{const b=s.boundaries.getBounds();if(b.isValid())s.map.fitBounds(b,{padding:[12,12],maxZoom:7});else s.map.fitBounds(DEFAULT_BOUNDS);});}
  function selectDistrict(id){states.forEach(s=>{const loc=(window.CWData?.locations||[]).find(x=>x.id===id||x.district===id||x.district.toLowerCase()===String(id).toLowerCase());if(loc){s.map.setView([loc.lat,loc.lon],10);L.popup().setLatLng([loc.lat,loc.lon]).setContent("<b>"+esc(loc.name)+"</b><br>"+esc(loc.district)).openOn(s.map);}});}
