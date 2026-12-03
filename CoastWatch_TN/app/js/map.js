@@ -1,6 +1,6 @@
 /* CoastWatch TN — offline 38-district geographic map with interactive local overlays */
 const CWMap=(()=>{
- let level=1,selected=null,features=[],view=null,svgEl=null,readyPromise=null,geoBounds=null,wetCellSet=new Set(),lastScenario=null;
+ let level=1,selected=null,features=[],view=null,svgEl=null,readyPromise=null,geoBounds=null,wetCellSet=new Set(),lastScenario=null,pendingScenario=null;
  const layers={inundation:true,depth:true,elevation:false,infrastructure:true,coastline:true};
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const norm=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"").replace(/^the/,"");
@@ -135,19 +135,26 @@ const CWMap=(()=>{
   el.dataset.mapReady="true";
  }
  function init(id){
-  if(!readyPromise)readyPromise=Promise.all([CWData.ready,loadGeometry()]).then(()=>CWData.loadScenario(level)).then(result=>{
-   lastScenario=result;wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));return true;
+  if(!readyPromise)readyPromise=Promise.all([CWData.ready,loadGeometry()]).then(()=>{
+   // Paint the district map immediately; scenario data loads in parallel afterward.
+   render(id);
+   pendingScenario=CWData.loadScenario(level).then(result=>{
+    lastScenario=result;wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));refresh();return result;
+   }).catch(err=>{console.error("CoastWatch scenario overlay unavailable:",err);return null;});
+   return true;
   });
-  return readyPromise.then(()=>{render(id);return true;});
+  return readyPromise.then(()=>{const el=document.getElementById(id);if(el&&el.dataset.mapReady!=="true")render(id);return true;});
  }
  function refresh(){document.querySelectorAll("#fullMap").forEach(el=>{if(el.dataset.mapReady==="true")render(el.id);});}
  function showScenario(v){
   const next=Math.max(.5,Math.min(2,Number(v)||1));
   if(lastScenario&&next===level)return Promise.resolve(lastScenario);
+  if(pendingScenario&&next===level)return pendingScenario;
   level=next;
-  return CWData.loadScenario(level).then(result=>{
+  pendingScenario=CWData.loadScenario(level).then(result=>{
    lastScenario=result;wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));refresh();return result;
-  });
+  }).finally(()=>{pendingScenario=null;});
+  return pendingScenario;
  }
  function toggleLayer(k,v){if(k in layers){layers[k]=!!v;refresh();}}
  function selectDistrict(id,zoom=true){if(!features.some(f=>f.id===id))return;selected=id;if(zoom)fitDistrict(id);refresh();const d=CWData.districts.find(x=>x.id===id);document.dispatchEvent(new CustomEvent("cw:district",{detail:{id,district:d}}));}
