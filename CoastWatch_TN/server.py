@@ -18,7 +18,10 @@ REPORTS = DATA / "reports"
 for p in (DATA, UPLOADS, REPORTS):
     p.mkdir(parents=True, exist_ok=True)
 
-GEO_DIR = ROOT / "database"\nGEO_DIR.mkdir(parents=True, exist_ok=True)\nGEO_DB = GEO_DIR / "coastwatch_geo.sqlite3"\nDB = DATA / "coastwatch.sqlite3"
+GEO_DIR = ROOT / "database"
+GEO_DIR.mkdir(parents=True, exist_ok=True)
+GEO_DB = GEO_DIR / "coastwatch_geo.sqlite3"
+DB = DATA / "coastwatch.sqlite3"
 HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", "8765"))
 MAX_BODY = 8 * 1024 * 1024
@@ -77,6 +80,39 @@ def db():
 
     """)
     conn.commit()
+    return conn
+
+def geo_db():
+    """Open the dedicated CoastWatch geospatial database."""
+    conn=sqlite3.connect(GEO_DB)
+    conn.row_factory=sqlite3.Row
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.executescript("""CREATE TABLE IF NOT EXISTS geo_districts (
+ district_id TEXT PRIMARY KEY, name TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL,
+ coastal INTEGER NOT NULL, base_area_km2 REAL NOT NULL DEFAULT 0, base_population INTEGER NOT NULL DEFAULT 0,
+ vulnerability_score REAL NOT NULL DEFAULT 0, reference_elevation_m REAL NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'READY'
+);
+CREATE TABLE IF NOT EXISTS coastal_locations (
+ location_id TEXT PRIMARY KEY, district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
+ name TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS terrain_cells (
+ cell_x INTEGER NOT NULL, cell_y INTEGER NOT NULL, elevation_m REAL NOT NULL,
+ is_sea INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(cell_x,cell_y)
+);
+CREATE TABLE IF NOT EXISTS facility_assets (
+ asset_id TEXT PRIMARY KEY, district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
+ name TEXT NOT NULL, asset_type TEXT NOT NULL, latitude REAL NOT NULL, longitude REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS scenario_runs (
+ run_id INTEGER PRIMARY KEY AUTOINCREMENT, water_level_m REAL NOT NULL, created_at TEXT NOT NULL, model_version TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS scenario_district_results (
+ run_id INTEGER NOT NULL REFERENCES scenario_runs(run_id) ON DELETE CASCADE,
+ district_id TEXT NOT NULL REFERENCES geo_districts(district_id),
+ affected_area_km2 REAL NOT NULL, exposed_population INTEGER NOT NULL, facilities_at_risk INTEGER NOT NULL,
+ vulnerability_score REAL NOT NULL, risk_class TEXT NOT NULL, PRIMARY KEY(run_id,district_id)
+);""")
     return conn
 
 def seed_geospatial_database():
@@ -442,7 +478,7 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
             else:
                 if scenario not in SCENARIO_LEVELS: return self._json({"error":"Unsupported scenario"},400)
                 level=float(scenario.replace("m", ""))
-            seed_geospatial_database()\n            result=database_impact(level)
+            seed_geospatial_database()\n            seed_geospatial_database()\n            result=database_impact(level)
             return self._json({**result,"scenario":scenario,"simulation":True,
                 "label":"LOCAL DATABASE SCENARIO OUTPUT","database":"CoastWatch TN Local Geospatial Database"})
 
