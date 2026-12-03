@@ -440,7 +440,8 @@ class CoastWatchHandler(SimpleHTTPRequestHandler):
             return self._json({"user": None})
 
         if path == "/api/geospatial/bootstrap":
-            with db() as conn:
+            seed_geospatial_database()
+            with geo_db() as conn:
                 districts=[dict(r) for r in conn.execute("SELECT * FROM geo_districts ORDER BY name")]
                 locations=[dict(r) for r in conn.execute("SELECT * FROM coastal_locations ORDER BY latitude DESC")]
                 facilities=[dict(r) for r in conn.execute("SELECT * FROM facility_assets ORDER BY district_id,asset_type")]
