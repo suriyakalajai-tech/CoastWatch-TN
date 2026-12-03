@@ -143,7 +143,12 @@ class APITests(unittest.TestCase):
                 self.assertEqual(r.headers.get_content_type(),"application/pdf")
                 self.assertTrue(payload.startswith(b"%PDF"))
     def test_csv_export(self):
-        with urllib.request.urlopen(self.base+"/api/export/districts.csv") as r:
-            self.assertIn(b"name",r.read().lower())
+        with urllib.request.urlopen(self.base+"/api/export/districts.csv?scenario=2.0m") as r:
+            payload=r.read().decode("utf-8-sig")
+            self.assertIn("name",payload.lower())
+            import csv, io
+            rows=list(csv.DictReader(io.StringIO(payload)))
+            self.assertEqual(len(rows),38)
+            self.assertTrue(all(float(row["scenario_level_m"])==2.0 for row in rows))
 
 if __name__=="__main__":unittest.main()
