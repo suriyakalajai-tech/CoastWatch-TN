@@ -162,7 +162,10 @@ def _grid_geography(features,width=180,height=108):
         p=f.get("properties") or {}; key=_norm_geo_name(p.get("name") or p.get("dtname") or p.get("district"))
         key=aliases.get(key,key); did=registry.get(key)
         if did: byid[did]=f
-    if len(byid)!=38: raise RuntimeError(f"District GeoJSON name matching failed: {len(byid)}/38")
+    if len(byid)!=38:
+        unmatched=sorted(set(registry)-{_norm_geo_name((f.get("properties") or {}).get("name") or (f.get("properties") or {}).get("dtname") or (f.get("properties") or {}).get("district")) for f in features})
+        found=sorted((f.get("properties") or {}).get("name") or (f.get("properties") or {}).get("dtname") or (f.get("properties") or {}).get("district") or "<missing>" for f in features)
+        raise RuntimeError(f"District GeoJSON name matching failed: {len(byid)}/38; registry keys missing={unmatched}; boundary names={found}")
     owner=[[None]*width for _ in range(height)]; land=[[False]*width for _ in range(height)]
     feature_bounds={}
     for did,f in byid.items():
