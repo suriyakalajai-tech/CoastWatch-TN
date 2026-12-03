@@ -139,9 +139,10 @@ const CWMap=(()=>{
    // District boundaries are enough for the first paint; do not hold the map
    // behind the slower terrain/bootstrap and scenario requests.
    render(id);
-   return CWData.ready.then(()=>{pendingScenario=CWData.loadScenario(level).then(result=>{
+   pendingScenario=CWData.ready.then(()=>CWData.loadScenario(level)).then(result=>{
     lastScenario=result;wetCellSet=new Set((result.wet_cells||[]).map(c=>c[1]*CWData.W+c[0]));refresh();return result;
-   }).catch(err=>{console.error("CoastWatch scenario overlay unavailable:",err);return null;});return true;});
+   }).catch(err=>{console.error("CoastWatch scenario overlay unavailable:",err);return null;});
+   return true;
   });
   return readyPromise.then(()=>{const el=document.getElementById(id);if(el&&el.dataset.mapReady!=="true")render(id);return true;});
  }
