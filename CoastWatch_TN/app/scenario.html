@@ -112,28 +112,35 @@
   <script src="/js/theme.js"></script>
   <script src="/js/map.js"></script>
   <script>
-let currentScenario="0.5m",districtRows=[],scenarioChart=null,scenarioMap=null,impactLayer=null;
+let currentScenario="1.0m",districtRows=[],scenarioChart=null,scenarioMap=null,districtShapes=null;
 const $=id=>document.getElementById(id);
+const boundaryUrl="https://raw.githubusercontent.com/wmgeolab/geoBoundaries/9469f09/releaseData/gbOpen/IND/ADM2/geoBoundaries-IND-ADM2_simplified.geojson";
+const clean=s=>String(s||"").toLowerCase().replace(/[^a-z]/g,"");
+const alias=s=>({"kanyakumari":"kanniyakumari","villupuram":"viluppuram","thiruvallur":"tiruvallur","kanchipuram":"kancheepuram","tuticorin":"thoothukudi"}[clean(s)]||clean(s));
+function impactColour(row,max){if(!row||!row.coastal)return "#dce4ec";const p=(Number(row.affected_km2)||0)/(max||1);return p>=.72?"#b9423d":p>=.45?"#df8739":p>=.22?"#d6b84e":"#218b91";}
 async function loadScenario(){
- const res=await fetch("/api/impact?scenario=0.5m"); const json=await res.json(); districtRows=json.data||[];
- scenarioMap=L.map("scenarioMap").setView([10.7,79.1],6); L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(scenarioMap); impactLayer=L.layerGroup().addTo(scenarioMap);
+ scenarioMap=L.map("scenarioMap").setView([10.6,78.6],6);
+ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:18,attribution:"© OpenStreetMap"}).addTo(scenarioMap);
+ const geo=await fetch(boundaryUrl,{cache:"force-cache"}).then(r=>r.json());
+ const names=new Set(["ariyalur","chengalpattu","chennai","coimbatore","cuddalore","dharmapuri","dindigul","erode","kallakurichi","kancheepuram","kanniyakumari","karur","krishnagiri","madurai","mayiladuthurai","nagapattinam","namakkal","perambalur","pudukkottai","ramanathapuram","ranipet","salem","sivaganga","tenkasi","thanjavur","theni","thoothukudi","tiruchirappalli","tirunelveli","tirupathur","tiruppur","tiruvallur","tiruvannamalai","tiruvarur","vellore","viluppuram","virudhunagar","nilgiris"]);
+ const features=geo.features.filter(f=>names.has(alias(f.properties?.shapeName)));
+ districtShapes=L.geoJSON({type:"FeatureCollection",features},{style:f=>{const row=districtRows.find(d=>alias(d.name)===alias(f.properties?.shapeName));const max=Math.max(1,...districtRows.filter(d=>d.coastal).map(d=>Number(d.affected_km2)||0));return{color:"#fff",weight:1.2,fillColor:impactColour(row,max),fillOpacity:row?.coastal?.8:.14}},onEachFeature:(f,l)=>{l.bindPopup("<b>"+f.properties.shapeName+"</b><br>District-level impact summary");l.on({mouseover:e=>e.target.setStyle({weight:2.5,color:"#152e43",fillOpacity:.95}),mouseout:e=>districtShapes.resetStyle(e.target)});}}).addTo(scenarioMap);
  document.querySelectorAll(".scenario-chip").forEach(b=>b.addEventListener("click",()=>setScenario(b.dataset.sc)));
- setScenario("0.5m");
+ await setScenario("1.0m");
 }
 async function setScenario(sc){
- currentScenario=sc; let url;
- if(sc.includes("custom")){const level=Number(sc.match(/[0-9.]+/)[0]);url=`/api/impact?scenario=custom&level=${level}`;}else url=`/api/impact?scenario=${encodeURIComponent(sc)}`;
- const res=await fetch(url),json=await res.json();districtRows=json.data||districtRows;
+ currentScenario=sc;let url=sc.includes("custom")?`/api/impact?scenario=custom&level=${Number(sc.match(/[0-9.]+/)[0])}`:`/api/impact?scenario=${encodeURIComponent(sc)}`;
+ const json=await fetch(url).then(r=>r.json());districtRows=json.data||[];
  const pdf=$("scenarioPdf");if(pdf)pdf.href=sc.includes("custom")?`/api/report.pdf?scenario=custom&level=${encodeURIComponent(sc.match(/[0-9.]+/)[0])}`:`/api/report.pdf?scenario=${encodeURIComponent(sc)}`;
  document.querySelectorAll(".scenario-chip").forEach(c=>c.classList.toggle("active",c.dataset.sc===sc));
  const tbody=$("impactTable").querySelector("tbody");tbody.innerHTML="";
- districtRows.forEach(d=>{const tr=document.createElement("tr");[d.name,d.coastal?"Coastal":"Inland",d.status,d.coastal?d.affected_km2.toFixed(1):"0.0",d.exposed_population.toLocaleString(),d.facilities_at_risk,d.coastal?d.vulnerability_score+"/100":"—",d.risk_class].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tbody.appendChild(tr)});
+ districtRows.forEach(d=>{const tr=document.createElement("tr");tr.dataset.district=d.name;[d.name,d.coastal?"Coastal":"Inland",d.status,d.coastal?d.affected_km2.toFixed(1):"0.0",d.exposed_population.toLocaleString(),d.facilities_at_risk,d.coastal?d.vulnerability_score+"/100":"—",d.risk_class].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.appendChild(td)});tr.addEventListener("click",()=>{document.querySelectorAll("#impactTable tbody tr").forEach(x=>x.classList.remove("selected-row"));tr.classList.add("selected-row");const layer=districtShapes?.getLayers().find(l=>alias(l.feature.properties?.shapeName)===alias(d.name));if(layer){scenarioMap.fitBounds(layer.getBounds(),{padding:[35,35],maxZoom:9});layer.openPopup()}});tbody.appendChild(tr)});
  const coastal=districtRows.filter(d=>d.coastal),sum=coastal.reduce((a,d)=>a+d.affected_km2,0),pop=coastal.reduce((a,d)=>a+d.exposed_population,0),fac=coastal.reduce((a,d)=>a+d.facilities_at_risk,0),top=[...coastal].sort((a,b)=>b.affected_km2-a.affected_km2)[0];
- $("summaryText").innerHTML=`<strong>${sc} modelled scenario</strong><br>38 districts represented · 14 coastal districts modelled<br><br><b>${sum.toFixed(1)} km²</b> modelled affected area · <b>${pop.toLocaleString()}</b> modelled population exposure · <b>${fac}</b> modelled facilities at risk<br>Highest modelled affected area: <b>${top.name}</b><br><small>Scenario output summary.</small>`;
- if(scenarioChart)scenarioChart.destroy();scenarioChart=new Chart($("scBar"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:[{label:"Modelled affected area (km²)",data:coastal.map(d=>d.affected_km2),backgroundColor:"#3b82f6"}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
- impactLayer.clearLayers();const maxImpact=Math.max(1,...coastal.map(d=>Number(d.affected_km2)||0));coastal.forEach(d=>{const ratio=(Number(d.affected_km2)||0)/maxImpact;const color=ratio>=.72?"#c2413b":ratio>=.45?"#e28b36":ratio>=.22?"#d7b64a":"#238b9b";L.circleMarker([d.lat,d.lon],{radius:7,color:"#ffffff",weight:2,fillColor:color,fillOpacity:.96}).bindPopup(`<b>${d.name}</b><br>Modelled affected area: ${d.affected_km2} km²<br>Population exposure: ${d.exposed_population.toLocaleString()}`).addTo(impactLayer)});
+ $("summaryText").innerHTML=`<strong>${sc} scenario</strong><br>38 districts represented · 14 coastal districts assessed<br><br><b>${sum.toFixed(1)} km²</b> affected area · <b>${pop.toLocaleString()}</b> population exposure · <b>${fac}</b> facilities at risk<br>Highest impact district: <b>${top.name}</b>`;
+ if(scenarioChart)scenarioChart.destroy();scenarioChart=new Chart($("scBar"),{type:"bar",data:{labels:coastal.map(d=>d.name),datasets:[{label:"Affected area (km²)",data:coastal.map(d=>d.affected_km2),backgroundColor:"#16899d",borderRadius:4}]},options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}});
+ if(districtShapes){districtShapes.setStyle(f=>{const row=districtRows.find(d=>alias(d.name)===alias(f.properties?.shapeName));const max=Math.max(1,...coastal.map(d=>Number(d.affected_km2)||0));return{color:"#fff",weight:1.2,fillColor:impactColour(row,max),fillOpacity:row?.coastal?.8:.14}})}
 }
-document.addEventListener("DOMContentLoaded",()=>{loadScenario();$("applyCustom")?.addEventListener("click",()=>{const level=Number($("customLevel").value);if(!Number.isFinite(level)||level<=0||level>10){alert("Enter a value above 0 and at most 10 metres.");return;}setScenario(`${level}m (custom)`);});});
+document.addEventListener("DOMContentLoaded",()=>{loadScenario().catch(e=>{console.error(e);$("summaryText").textContent="Scenario map could not be loaded. Please refresh the page.";});$("applyCustom")?.addEventListener("click",()=>{const level=Number($("customLevel").value);if(!Number.isFinite(level)||level<=0||level>10){alert("Enter a value above 0 and at most 10 metres.");return;}setScenario(`${level}m (custom)`);});});
 </script>
 </body>
 </html>
